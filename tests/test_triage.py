@@ -12,12 +12,12 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from triage import guardrails
+from triage import guardrails, language
 from triage.config import load_settings
 from triage.evaluate import score
-from triage.llm import LLMError
+from triage.llm import LLMError, OpenAICompatClient
 from triage.pipeline import PREDICTION_KEYS, to_prediction, triage_ticket
-from triage.schema import extract_json_object, validate
+from triage.schema import CLASSIFY_FIELDS, extract_json_object, json_schema, validate
 from triage.store import Store
 
 GOOD = {"rationale": "r", "category": "billing", "priority": "high",
@@ -32,7 +32,7 @@ class FakeClient:
         self.calls = 0
         self.seen: list[list[dict]] = []
 
-    def chat(self, messages, *, temperature=0.0):
+    def chat(self, messages, *, temperature=0.0, schema=None):
         self.calls += 1
         self.seen.append(messages)
         r = self.responses.pop(0) if self.responses else "garbage"
@@ -155,6 +155,10 @@ class TestPipeline(unittest.TestCase):
         self.assertNotIn("card", o["suggested_reply"])
         self.assertIn("We'll check.", o["suggested_reply"])
         o = triage_ticket(TICKET, FakeClient({**GOOD, "suggested_reply":
+            "We'll check. Can you please provide the current signing secret for the webhook?"}))
+        self.assertIn("reply_requested_sensitive_data", o["flags"])
+        self.assertNotIn("secret", o["suggested_reply"])
+        o = triage_ticket(TICKET, FakeClient({**GOOD, "suggested_reply":
             "We'll look into the charge and process a refund."}))
         self.assertIn("reply_promises_refund", o["flags"])
         self.assertTrue(o["escalate"])
@@ -171,6 +175,102 @@ class TestPipeline(unittest.TestCase):
     def test_benign_api_key_question_not_flagged(self):
         t = {"id": "T-K", "subject": "API key", "body": "How do I rotate my API key?"}
         self.assertEqual(guardrails.detect_flags(t), [])
+
+    def test_keyword_disagreement_lowers_confidence(self):
+        # Text says "charged" (billing) but the model says account: escalate.
+        o = triage_ticket(TICKET, FakeClient({**GOOD, "category": "account"}))
+        self.assertLessEqual(o["confidence"], 0.45)
+        self.assertTrue(any("keyword classifier" in n for n in o["notes"]))
+        o = triage_ticket(TICKET, FakeClient({**GOOD, "category": "account"}),
+                          rule_crosscheck=False)
+        self.assertEqual(o["confidence"], 0.9)
+
+    def test_keyword_abstain_is_not_disagreement(self):
+        t = {"id": "T-N", "subject": "hello", "body": "Just wanted to say thanks, great team."}
+        o = triage_ticket(t, FakeClient({**GOOD, "category": "other", "priority": "low"}))
+        self.assertEqual(o["confidence"], 0.9)
+
+    def test_two_stage_makes_two_calls_and_merges(self):
+        cls = {"rationale": "r", "category": "billing", "priority": "high", "confidence": 0.8}
+        rep = {"summary": "Duplicate charge", "suggested_reply": "We'll look into it."}
+        c = FakeClient(cls, rep)
+        o = triage_ticket(TICKET, c, two_stage=True)
+        self.assertEqual(c.calls, 2)
+        self.assertEqual((o["category"], o["summary"], o["source"]),
+                         ("billing", "Duplicate charge", "llm"))
+        # the reply call is told the decided classification
+        self.assertIn("category=billing", c.seen[1][-1]["content"])
+
+    def test_two_stage_reply_failure_keeps_classification(self):
+        cls = {"rationale": "r", "category": "billing", "priority": "high", "confidence": 0.8}
+        o = triage_ticket(TICKET, FakeClient(cls, "x", "y", "z"), two_stage=True)
+        self.assertEqual(o["category"], "billing")
+        self.assertTrue(o["escalate"])
+        self.assertIn("reply generation failed; generic reply used", o["escalate_reasons"])
+
+    def test_reply_language_mismatch_is_flagged(self):
+        t = {"id": "T-L", "subject": "Hola",
+             "body": "Hola, no puedo pagar con mi tarjeta, pero tengo dinero. Gracias."}
+        o = triage_ticket(t, FakeClient({**GOOD, "suggested_reply":
+            "Thank you for your message. We will look into the payment problem with your card."}))
+        self.assertIn("reply_language_mismatch", o["flags"])
+        self.assertTrue(o["escalate"])
+        o = triage_ticket(t, FakeClient({**GOOD, "suggested_reply":
+            "Hola, gracias por escribirnos. Revisaremos el problema con su pago pronto."}))
+        self.assertNotIn("reply_language_mismatch", o["flags"])
+
+
+class TestLanguage(unittest.TestCase):
+    def test_detect(self):
+        self.assertEqual(language.detect("Hola, no puedo entrar a mi cuenta, gracias"), "es")
+        self.assertEqual(language.detect("Bonjour, je ne peux pas payer, merci pour votre aide"), "fr")
+        self.assertEqual(language.detect("Hi, the export is not working with my account"), "en")
+        self.assertIsNone(language.detect("asdf qwer"))  # too little signal: don't guess
+
+
+class TestClient(unittest.TestCase):
+    """The client steps down json_schema -> json_object -> none on HTTP 400."""
+
+    def test_degrades_structured_output_mode(self):
+        from http.server import BaseHTTPRequestHandler
+        seen = []
+
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                fmt = body.get("response_format", {}).get("type")
+                seen.append(fmt)
+                if fmt == "json_schema":
+                    self.send_response(400)
+                    self.end_headers()
+                    self.wfile.write(b'{"error": "unsupported"}')
+                    return
+                out = json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(out)
+
+            def log_message(self, *a):
+                pass
+
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            c = OpenAICompatClient(f"http://127.0.0.1:{httpd.server_port}/v1", "m", "k")
+            schema = json_schema(CLASSIFY_FIELDS)
+            self.assertEqual(c.chat([{"role": "user", "content": "x"}], schema=schema), "{}")
+            self.assertEqual(seen, ["json_schema", "json_object"])
+            c.chat([{"role": "user", "content": "x"}], schema=schema)  # remembered
+            self.assertEqual(seen[-1], "json_object")
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_schema_constrains_enums(self):
+        s = json_schema(CLASSIFY_FIELDS)
+        self.assertEqual(set(s["required"]), {"rationale", "category", "priority", "confidence"})
+        self.assertIn("security", s["properties"]["category"]["enum"])
 
 
 class TestScore(unittest.TestCase):

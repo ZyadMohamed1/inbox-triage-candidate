@@ -27,6 +27,13 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+def _bool(name: str, default: bool) -> bool:
+    v = os.environ.get(name)
+    if v is None:
+        return default
+    return v.strip().lower() not in ("0", "false", "no", "off", "")
+
+
 @dataclass(frozen=True)
 class Settings:
     llm_base_url: str
@@ -34,9 +41,12 @@ class Settings:
     llm_api_key: str
     llm_timeout_s: float
     llm_max_attempts: int  # total attempts per ticket, including the first
-    llm_json_mode: str  # "json_object" | "none"
+    llm_json_mode: str  # "json_schema" | "json_object" | "none"
     escalate_below: float  # confidence threshold for escalation
     consistency_check: bool  # spend one extra model call per ticket to check agreement
+    rule_crosscheck: bool  # lower confidence when the keyword classifier disagrees
+    two_stage: bool  # separate classification and reply calls
+    eval_runs: int  # repeat the eval N times and report the spread
     tickets_path: Path
     labels_path: Path
     store_path: Path
@@ -55,9 +65,12 @@ def load_settings() -> Settings:
         llm_api_key=env.get("LLM_API_KEY", "ollama"),
         llm_timeout_s=_float("LLM_TIMEOUT_S", 120.0),
         llm_max_attempts=max(1, _int("LLM_MAX_ATTEMPTS", 3)),
-        llm_json_mode=env.get("LLM_JSON_MODE", "json_object"),
+        llm_json_mode=env.get("LLM_JSON_MODE", "json_schema"),
         escalate_below=_float("TRIAGE_ESCALATE_BELOW", 0.6),
-        consistency_check=env.get("TRIAGE_CONSISTENCY_CHECK", "1") not in ("0", "false", "no"),
+        consistency_check=_bool("TRIAGE_CONSISTENCY_CHECK", True),
+        rule_crosscheck=_bool("TRIAGE_RULE_CROSSCHECK", True),
+        two_stage=_bool("TRIAGE_TWO_STAGE", True),
+        eval_runs=max(1, _int("EVAL_RUNS", 1)),
         tickets_path=Path(env.get("TICKETS_PATH", ROOT / "data" / "tickets.json")),
         labels_path=Path(env.get("LABELS_PATH", ROOT / "data" / "labels.json")),
         store_path=Path(env.get("STORE_PATH", ROOT / "var" / "store.json")),

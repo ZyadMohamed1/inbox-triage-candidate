@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .config import ROOT, load_settings
 from .llm import OpenAICompatClient
-from .pipeline import triage_ticket
+from .pipeline import options_from, triage_ticket
 from .store import Store
 
 log = logging.getLogger("triage.server")
@@ -42,10 +42,7 @@ class App:
         self._lock = threading.Lock()
 
     def triage(self, ticket: dict) -> dict:
-        return triage_ticket(ticket, self.client, max_attempts=self.s.llm_max_attempts,
-                             escalate_below=self.s.escalate_below,
-                             api_key=self.s.llm_api_key,
-                             consistency_check=self.s.consistency_check)
+        return triage_ticket(ticket, self.client, options_from(self.s))
 
     def retriage(self, ticket_id: str) -> dict:
         item = self.store.get(ticket_id)

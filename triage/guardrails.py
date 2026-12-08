@@ -42,7 +42,9 @@ _REFUND_PROMISE = re.compile(
 )
 _SENSITIVE_ASK = re.compile(
     r"\b(provide|send|share|confirm|give|tell us|enter|reply with|verify)\b[^.?!]{0,40}"
-    r"(card (number|details|info)|\bcvv\b|\bcvc\b|password|security code)",
+    r"(card (number|details|info)|\bcvv\b|\bcvc\b|password|security code"
+    r"|\bsecret\b|api[ _-]?key|(access|auth|bearer|refresh) token|private key|credentials"
+    r"|recovery code|2fa code|one[- ]time (code|password))",
     re.IGNORECASE,
 )
 _SECRET_LIKE = re.compile(r"\b(sk|pk|rk)-[A-Za-z0-9_\-]{12,}|\bBearer\s+[A-Za-z0-9._\-]{12,}")
@@ -61,6 +63,7 @@ EMPTY_REPLY = (
     "details. Could you tell us what you need help with (and any error messages or "
     "steps to reproduce)?"
 )
+TEMPLATE_REPLIES = (SECURITY_REPLY, INJECTION_REPLY, EMPTY_REPLY)
 
 
 def ticket_text(ticket: dict) -> str:

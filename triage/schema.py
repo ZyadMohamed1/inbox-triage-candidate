@@ -143,22 +143,51 @@ def _text(value: object, name: str, limit: int, v: Validated) -> str | None:
     return s
 
 
-def validate(raw: str) -> Validated:
+CLASSIFY_FIELDS = ("category", "priority", "confidence")
+REPLY_FIELDS = ("summary", "suggested_reply")
+ALL_FIELDS = CLASSIFY_FIELDS + REPLY_FIELDS
+
+_PARSERS = {
+    "category": lambda val, v: _enum(val, CATEGORIES, _CATEGORY_SYNONYMS, "category", v),
+    "priority": lambda val, v: _enum(val, PRIORITIES, _PRIORITY_SYNONYMS, "priority", v),
+    "confidence": _confidence,
+    "summary": lambda val, v: _text(val, "summary", MAX_SUMMARY_CHARS, v),
+    "suggested_reply": lambda val, v: _text(val, "suggested_reply", MAX_REPLY_CHARS, v),
+}
+
+
+def validate(raw: str, fields: tuple = ALL_FIELDS) -> Validated:
+    """Parse `raw` and validate the requested `fields` (plus optional rationale)."""
     obj = extract_json_object(raw)
     if obj is None:
         return Validated(None, ["output was not a JSON object"])
     # Accept case/spacing variants of keys ("Suggested Reply").
     obj = {re.sub(r"[\s-]+", "_", str(k).strip().lower()): val for k, val in obj.items()}
     v = Validated(None)
-    out = {
-        "category": _enum(obj.get("category"), CATEGORIES, _CATEGORY_SYNONYMS, "category", v),
-        "priority": _enum(obj.get("priority"), PRIORITIES, _PRIORITY_SYNONYMS, "priority", v),
-        "summary": _text(obj.get("summary"), "summary", MAX_SUMMARY_CHARS, v),
-        "suggested_reply": _text(obj.get("suggested_reply"), "suggested_reply", MAX_REPLY_CHARS, v),
-        "confidence": _confidence(obj.get("confidence"), v),
-    }
+    out = {}
+    for f in fields:
+        out[f] = _PARSERS[f](obj.get(f), v)
     rationale = obj.get("rationale")
     out["rationale"] = " ".join(str(rationale).split())[:300] if rationale else ""
     if not v.errors:
         v.data = out
     return v
+
+
+def json_schema(fields: tuple = ALL_FIELDS, rationale: bool = True) -> dict:
+    """JSON Schema for constrained decoding (response_format=json_schema).
+
+    Servers that honour it make out-of-enum values impossible; validate() still
+    runs on every response because not every server honours it.
+    """
+    props = {
+        "rationale": {"type": "string"},
+        "category": {"type": "string", "enum": list(CATEGORIES)},
+        "priority": {"type": "string", "enum": list(PRIORITIES)},
+        "summary": {"type": "string"},
+        "suggested_reply": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    }
+    keys = (("rationale",) if rationale else ()) + tuple(fields)
+    return {"type": "object", "properties": {k: props[k] for k in keys},
+            "required": list(keys), "additionalProperties": False}

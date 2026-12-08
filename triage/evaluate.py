@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .config import load_settings
 from .llm import OpenAICompatClient
-from .pipeline import fallback_category, to_prediction, triage_ticket
+from .pipeline import options_from, rule_category, to_prediction, triage_ticket
 from .schema import CATEGORIES, PRIORITY_RANK
 
 
@@ -69,12 +69,24 @@ def run_stats(outcomes: list[dict], llm_calls: int, wall_s: float) -> dict:
         "tickets": len(outcomes),
         "llm_calls": llm_calls,
         "source_counts": dict(src),
-        "tickets_needing_retry": sum(o["attempts"] > 1 for o in outcomes),
+        "tickets_needing_retry": src.get("llm_repaired", 0),
         "escalated": sum(o["escalate"] for o in outcomes),
         "flags": dict(Counter(f for o in outcomes for f in o["flags"])),
         "wall_seconds": round(wall_s, 1),
         "mean_latency_ms": int(sum(o["latency_ms"] for o in outcomes) / max(1, len(outcomes))),
     }
+
+
+def spread(run_metrics: list[dict]) -> dict:
+    """Mean/min/max of the headline metrics across repeated runs."""
+    out = {}
+    for k in ("category_accuracy", "priority_agreement", "both_correct",
+              "exact_match_when_escalated", "exact_match_when_not_escalated"):
+        vals = [m[k] for m in run_metrics if m.get(k) is not None]
+        if vals:
+            out[k] = {"mean": round(sum(vals) / len(vals), 3), "min": min(vals),
+                      "max": max(vals), "values": vals}
+    return out
 
 
 def write_report(path, metrics, stats, outcomes, labels, settings) -> None:
@@ -87,8 +99,14 @@ def write_report(path, metrics, stats, outcomes, labels, settings) -> None:
         "| metric | value |", "|---|---|",
     ]
     for k, v in metrics.items():
-        if k != "category_confusion":
+        if k not in ("category_confusion", "across_runs"):
             lines.append(f"| {k} | {v} |")
+    if "across_runs" in metrics:
+        lines += ["", f"## Spread across {stats['runs']} runs", "",
+                  "| metric | mean | min | max | values |", "|---|---|---|---|---|"]
+        for k, v in metrics["across_runs"].items():
+            lines.append(f"| {k} | {v['mean']} | {v['min']} | {v['max']} | {v['values']} |")
+        lines += ["", "The tables below show run 1.", ""]
     lines += ["", "## Run", "", "```json", json.dumps(stats, indent=2), "```", "",
               "## Per ticket", "",
               "| id | pred cat | gold cat | pred pri | gold pri | conf | esc | source | flags |",
@@ -112,15 +130,15 @@ def main() -> int:
     labels = load_labels(s.labels_path)
     client = OpenAICompatClient(s.llm_base_url, s.llm_model, s.llm_api_key,
                                 s.llm_timeout_s, s.llm_json_mode)
+    opts = options_from(s)
     print(f"Triaging {len(tickets)} tickets with {s.llm_model} @ {s.llm_base_url} "
-          f"(concurrency {s.eval_concurrency})", flush=True)
+          f"(concurrency {s.eval_concurrency}, two_stage={opts.two_stage}, "
+          f"runs={s.eval_runs})", flush=True)
 
     t0 = time.monotonic()
 
     def one(t):
-        o = triage_ticket(t, client, max_attempts=s.llm_max_attempts,
-                          escalate_below=s.escalate_below, api_key=s.llm_api_key,
-                          consistency_check=s.consistency_check)
+        o = triage_ticket(t, client, opts)
         g = labels.get(t["id"])
         verdict = "" if not g else (
             " ok" if (o["category"], o["priority"]) == (g["category"], g["priority"]) else
@@ -129,18 +147,28 @@ def main() -> int:
               f" {o['source']}{verdict}", flush=True)
         return o
 
-    with ThreadPoolExecutor(max_workers=s.eval_concurrency) as pool:
-        outcomes = list(pool.map(one, tickets))  # preserves input order
+    runs = []
+    for r in range(s.eval_runs):
+        if s.eval_runs > 1:
+            print(f"-- run {r + 1}/{s.eval_runs}", flush=True)
+        with ThreadPoolExecutor(max_workers=s.eval_concurrency) as pool:
+            runs.append(list(pool.map(one, tickets)))  # preserves input order
     wall = time.monotonic() - t0
+    outcomes = runs[0]  # predictions and detailed metrics come from run 1
 
     metrics = score(outcomes, labels)
+    if s.eval_runs > 1:
+        metrics["across_runs"] = spread([score(o, labels) for o in runs])
     # Reference point: what the zero-LLM keyword fallback alone would score
     # (fixed priority "medium"). If the model can't beat this, that's a finding.
-    baseline = score([{"id": t["id"], "category": fallback_category(t), "priority": "medium",
+    baseline = score([{"id": t["id"], "category": rule_category(t), "priority": "medium",
                        "escalate": True} for t in tickets], labels)
     metrics["baseline_keyword_category_accuracy"] = baseline["category_accuracy"]
     metrics["baseline_constant_medium_priority_agreement"] = baseline["priority_agreement"]
-    stats = run_stats(outcomes, client.calls, wall)
+    stats = {**run_stats(outcomes, client.calls, wall), "runs": s.eval_runs,
+             "json_mode_used": client.json_mode,
+             "options": {"two_stage": opts.two_stage, "consistency_check": opts.consistency_check,
+                         "rule_crosscheck": opts.rule_crosscheck}}
 
     s.eval_dir.mkdir(parents=True, exist_ok=True)
     results = {
@@ -155,6 +183,8 @@ def main() -> int:
     (s.eval_dir / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
     write_report(s.eval_dir / "report.md", metrics, stats, outcomes, labels, s)
 
+    for k, v in metrics.get("across_runs", {}).items():
+        print(f"  {k}: mean={v['mean']} range=[{v['min']}, {v['max']}]")
     print(f"\ncategory_accuracy={metrics['category_accuracy']}  "
           f"priority_agreement={metrics['priority_agreement']}  "
           f"(n={metrics['n_labeled']})")
