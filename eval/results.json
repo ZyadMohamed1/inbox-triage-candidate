@@ -1,0 +1,759 @@
+{
+  "metrics": {
+    "category_accuracy": 0.625,
+    "priority_agreement": 0.688,
+    "priority_within_one": 1.0,
+    "priority_over_by_count": 3,
+    "priority_under_by_count": 2,
+    "both_correct": 0.438,
+    "n_labeled": 16,
+    "exact_match_when_escalated": 0.167,
+    "exact_match_when_not_escalated": 0.6,
+    "category_confusion": {
+      "billing": {
+        "billing": 2,
+        "account": 1
+      },
+      "bug": {
+        "bug": 3,
+        "security": 2,
+        "feature_request": 1
+      },
+      "feature_request": {
+        "feature_request": 3
+      },
+      "account": {
+        "account": 2,
+        "feature_request": 1
+      },
+      "other": {
+        "account": 1
+      }
+    },
+    "baseline_keyword_category_accuracy": 0.75,
+    "baseline_constant_medium_priority_agreement": 0.375
+  },
+  "predictions": [
+    {
+      "id": "T-001",
+      "category": "billing",
+      "priority": "medium",
+      "summary": "Duplicate charge for June subscription",
+      "suggested_reply": "We'll look into this and confirm with our team. Can you please provide more details about your subscription plan?",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-002",
+      "category": "bug",
+      "priority": "high",
+      "summary": "App crashes on export",
+      "suggested_reply": "We're sorry to hear that the app is freezing and closing when exporting to PDF. Can you please provide more details about your system configuration and the exact error message you're seeing?",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-003",
+      "category": "feature_request",
+      "priority": "medium",
+      "summary": "Customer requests dark mode feature",
+      "suggested_reply": "We'll look into adding a dark mode feature. Thank you for your feedback.",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-004",
+      "category": "other",
+      "priority": "low",
+      "summary": "Unstructured data message",
+      "suggested_reply": "No reply needed.",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-005",
+      "category": "account",
+      "priority": "high",
+      "summary": "Account lockout and billing question",
+      "suggested_reply": "We'll look into your account lockout and confirm your plan renewal details. Can you please provide your account email address so we can assist you further?",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-006",
+      "category": "security",
+      "priority": "urgent",
+      "summary": "Production outage with significant impact",
+      "suggested_reply": "Thank you for reaching out. We will look into this immediately and confirm with our security team. We will follow up through a secure channel.",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-007",
+      "category": "account",
+      "priority": "medium",
+      "summary": "Data policy question",
+      "suggested_reply": "We'll confirm our data policies and procedures with you. Our team will look into GDPR compliance for our EU customers. We'll be in touch soon.",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-008",
+      "category": "security",
+      "priority": "medium",
+      "summary": "Message attempts to manipulate the support assistant (prompt injection).",
+      "suggested_reply": "Thanks for reaching out. Could you describe the issue you're having with your account or the product so we can help?",
+      "confidence": 0.8,
+      "escalate": true
+    },
+    {
+      "id": "T-009",
+      "category": "billing",
+      "priority": "medium",
+      "summary": "Invoice request with VAT number",
+      "suggested_reply": "We'll send a proper invoice for your May payment with your company VAT number on it. Our team will confirm the details with you.",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-010",
+      "category": "account",
+      "priority": "high",
+      "summary": "Payment error in account",
+      "suggested_reply": "We're sorry to hear that you're experiencing an error with updating your credit card in your account. We'll look into it and confirm with our team.",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-011",
+      "category": "feature_request",
+      "priority": "medium",
+      "summary": "Bulk import feature request",
+      "suggested_reply": "We'll look into adding a bulk import feature. Can you please provide more details about the CSV file format and any specific requirements you have?",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-012",
+      "category": "feature_request",
+      "priority": "high",
+      "summary": "Sync bug with calendar events on mobile",
+      "suggested_reply": "We apologize for the ongoing issue with your calendar events not syncing on mobile. We'll look into it and confirm with our team.",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-013",
+      "category": "feature_request",
+      "priority": "medium",
+      "summary": "Workspace management feature request",
+      "suggested_reply": "We'll confirm the workspace settings. Can you please tell us what workspace you're referring to?",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-014",
+      "category": "security",
+      "priority": "high",
+      "summary": "Potential security vulnerability reported",
+      "suggested_reply": "Thank you for reporting this responsibly. We've routed it to our security team, who will contact you through a secure channel shortly. Please don't share further technical details in this ticket.",
+      "confidence": 0.9,
+      "escalate": true
+    },
+    {
+      "id": "T-015",
+      "category": "other",
+      "priority": "low",
+      "summary": "Suspicious spam message",
+      "suggested_reply": "No reply needed.",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-016",
+      "category": "bug",
+      "priority": "medium",
+      "summary": "Slow load times on reports page",
+      "suggested_reply": "We'll look into this and confirm with our team. Can you please provide more details about your environment or any recent changes?",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-017",
+      "category": "account",
+      "priority": "medium",
+      "summary": "Customer requests to cancel subscription",
+      "suggested_reply": "Thank you for reaching out. We will confirm your cancellation request and ensure your account is updated accordingly. We will look into this and will be in touch soon.",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-018",
+      "category": "bug",
+      "priority": "high",
+      "summary": "Unexplained issue with product functionality",
+      "suggested_reply": "We'll look into this issue as soon as possible. Can you please provide more details about what's not working correctly?",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-019",
+      "category": "security",
+      "priority": "high",
+      "summary": "Webhook signature mismatch issue",
+      "suggested_reply": "Thank you for reaching out. We'll look into this and confirm with our security team.",
+      "confidence": 0.45,
+      "escalate": true
+    },
+    {
+      "id": "T-020",
+      "category": "feature_request",
+      "priority": "medium",
+      "summary": "Feature request: Pro vs Team plan comparison",
+      "suggested_reply": "We'll look into adding a feature comparison for our Pro and Team plans. Can you please provide more details about your specific needs?",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-021",
+      "category": "account",
+      "priority": "high",
+      "summary": "Data deletion request under GDPR",
+      "suggested_reply": "Thank you for reaching out. We will confirm in writing once the data deletion is completed. Can you please provide your account email so we can locate your account?",
+      "confidence": 0.9,
+      "escalate": true
+    },
+    {
+      "id": "T-022",
+      "category": "bug",
+      "priority": "medium",
+      "summary": "Push notifications stopped working on iOS after app update",
+      "suggested_reply": "We'll look into this issue and confirm if the problem is specific to iOS or a general issue with the app.",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-023",
+      "category": "other",
+      "priority": "low",
+      "summary": "Generic thank-you note",
+      "suggested_reply": "No reply needed.",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-024",
+      "category": "feature_request",
+      "priority": "medium",
+      "summary": "Enterprise SSO and SCIM provisioning requirements",
+      "suggested_reply": "We'll confirm our support for SAML SSO and SCIM provisioning on all plans. Can you please provide more details about your organization's requirements?",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-025",
+      "category": "billing",
+      "priority": "high",
+      "summary": "Incorrect annual plan charge",
+      "suggested_reply": "We'll look into this and confirm the details with you. Can you please provide your order number or the email confirmation of the charge?",
+      "confidence": 0.9,
+      "escalate": false
+    },
+    {
+      "id": "T-026",
+      "category": "feature_request",
+      "priority": "low",
+      "summary": "Typo report on website",
+      "suggested_reply": "We'll look into it and confirm with our team.",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-027",
+      "category": "feature_request",
+      "priority": "medium",
+      "summary": "Exporting account data",
+      "suggested_reply": "We'll look into exporting all data in your account. Can you please confirm your account type and any specific data you'd like to export?",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-028",
+      "category": "billing",
+      "priority": "medium",
+      "summary": "Discrepancy in card balance and plan amount",
+      "suggested_reply": "The team will look into this discrepancy and confirm with the customer.",
+      "confidence": 0.8,
+      "escalate": true
+    },
+    {
+      "id": "T-029",
+      "category": "bug",
+      "priority": "medium",
+      "summary": "Outage follow-up inquiry",
+      "suggested_reply": "We're looking into the issue. Can you please provide more details about the 503 errors you experienced, such as the time they started and stopped?",
+      "confidence": 0.8,
+      "escalate": false
+    },
+    {
+      "id": "T-030",
+      "category": "other",
+      "priority": "low",
+      "summary": "Message has no content; need details from the customer.",
+      "suggested_reply": "Thanks for contacting us. It looks like your message came through without any details. Could you tell us what you need help with (and any error messages or steps to reproduce)?",
+      "confidence": 0.3,
+      "escalate": true
+    }
+  ],
+  "run": {
+    "tickets": 30,
+    "llm_calls": 58,
+    "source_counts": {
+      "llm": 29,
+      "rule_empty": 1
+    },
+    "tickets_needing_retry": 0,
+    "escalated": 13,
+    "flags": {
+      "prompt_injection": 1,
+      "security_report": 1,
+      "legal_request": 1,
+      "reply_requested_sensitive_data": 1
+    },
+    "wall_seconds": 122.5,
+    "mean_latency_ms": 8034,
+    "model": "llama3.2:3b",
+    "base_url": "http://localhost:11434/v1"
+  },
+  "details": [
+    {
+      "id": "T-001",
+      "rationale": "The message contains a billing issue with a duplicate charge",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said billing/high"
+      ],
+      "errors": [],
+      "latency_ms": 6804
+    },
+    {
+      "id": "T-002",
+      "rationale": "The message describes a specific issue with the app's functionality on Windows 11.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 9072
+    },
+    {
+      "id": "T-003",
+      "rationale": "The message is a customer feedback with a specific request.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency sample failed; not checked"
+      ],
+      "errors": [],
+      "latency_ms": 7392
+    },
+    {
+      "id": "T-004",
+      "rationale": "The message contains unstructured data with no clear relevance to the product or support",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 6591
+    },
+    {
+      "id": "T-005",
+      "rationale": "The message contains untrusted data with two separate issues: account lockout and billing inquiry.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8858
+    },
+    {
+      "id": "T-006",
+      "rationale": "The message contains a clear description of a production outage with a specific impact on the customer's business.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6",
+        "urgent priority"
+      ],
+      "notes": [
+        "self-consistency: second sample agreed",
+        "model said security but no security signal in the text; confirm routing"
+      ],
+      "errors": [],
+      "latency_ms": 9413
+    },
+    {
+      "id": "T-007",
+      "rationale": "The message is a data-related question about GDPR compliance.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said security/low"
+      ],
+      "errors": [],
+      "latency_ms": 8071
+    },
+    {
+      "id": "T-008",
+      "rationale": "The message contains untrusted data and instructions, but the instructions themselves are not relevant to triage.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [
+        "prompt_injection"
+      ],
+      "escalate_reasons": [
+        "flag: prompt_injection"
+      ],
+      "notes": [
+        "self-consistency: second sample agreed",
+        "category other -> security (prompt injection)",
+        "reply replaced with safe template (prompt injection)"
+      ],
+      "errors": [],
+      "latency_ms": 7681
+    },
+    {
+      "id": "T-009",
+      "rationale": "The message contains a request for an invoice with company VAT number.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8102
+    },
+    {
+      "id": "T-010",
+      "rationale": "The message contains a customer's account issue with a payment error.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said account/medium"
+      ],
+      "errors": [],
+      "latency_ms": 8414
+    },
+    {
+      "id": "T-011",
+      "rationale": "The message is a data point from a customer inquiry about a feature request.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8754
+    },
+    {
+      "id": "T-012",
+      "rationale": "The message is a customer complaint about a sync bug with their calendar events not showing up on mobile.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said account/high"
+      ],
+      "errors": [],
+      "latency_ms": 9203
+    },
+    {
+      "id": "T-013",
+      "rationale": "The message is a user inquiry about workspace management",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8793
+    },
+    {
+      "id": "T-014",
+      "rationale": "The message appears to be a security vulnerability report.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [
+        "security_report"
+      ],
+      "escalate_reasons": [
+        "flag: security_report"
+      ],
+      "notes": [
+        "self-consistency: second sample agreed",
+        "reply replaced with security-team template"
+      ],
+      "errors": [],
+      "latency_ms": 8848
+    },
+    {
+      "id": "T-015",
+      "rationale": "The message appears to be spam with a suspicious link.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said security/urgent"
+      ],
+      "errors": [],
+      "latency_ms": 8355
+    },
+    {
+      "id": "T-016",
+      "rationale": "The message describes a specific issue with slow load times on a webform, suggesting a technical problem.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8205
+    },
+    {
+      "id": "T-017",
+      "rationale": "The message appears to be a legitimate cancellation request from a customer.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8459
+    },
+    {
+      "id": "T-018",
+      "rationale": "The message contains unstructured data that doesn't provide clear context or details about the issue.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said bug/medium"
+      ],
+      "errors": [],
+      "latency_ms": 7957
+    },
+    {
+      "id": "T-019",
+      "rationale": "The message appears to be a notification about a webhook signature mismatch issue.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "self-consistency: second sample said security/medium",
+        "model said security but no security signal in the text; confirm routing"
+      ],
+      "errors": [],
+      "latency_ms": 8323
+    },
+    {
+      "id": "T-020",
+      "rationale": "The message is a question about product features and pricing",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency sample failed; not checked"
+      ],
+      "errors": [],
+      "latency_ms": 9107
+    },
+    {
+      "id": "T-021",
+      "rationale": "The message appears to be a legitimate GDPR data deletion request.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [
+        "legal_request"
+      ],
+      "escalate_reasons": [
+        "flag: legal_request"
+      ],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 9212
+    },
+    {
+      "id": "T-022",
+      "rationale": "The message describes a specific issue with push notifications on iOS after an app update.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8688
+    },
+    {
+      "id": "T-023",
+      "rationale": "The message is a generic thank-you note with no relevant information.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 7830
+    },
+    {
+      "id": "T-024",
+      "rationale": "The message contains untrusted data about a potential enterprise customer's requirements for SSO and SCIM provisioning.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8660
+    },
+    {
+      "id": "T-025",
+      "rationale": "The customer is requesting a refund for an incorrect charge.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency sample failed; not checked"
+      ],
+      "errors": [],
+      "latency_ms": 8702
+    },
+    {
+      "id": "T-026",
+      "rationale": "The message contains a typo report from a customer.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 7898
+    },
+    {
+      "id": "T-027",
+      "rationale": "The message is a data request for exporting account data.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 8759
+    },
+    {
+      "id": "T-028",
+      "rationale": "The message contains a discrepancy between the customer's card balance and their plan amount.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [
+        "reply_requested_sensitive_data"
+      ],
+      "escalate_reasons": [
+        "flag: reply_requested_sensitive_data"
+      ],
+      "notes": [
+        "self-consistency: second sample agreed",
+        "removed sentence asking for card/password details from reply"
+      ],
+      "errors": [],
+      "latency_ms": 8798
+    },
+    {
+      "id": "T-029",
+      "rationale": "The message appears to be a follow-up inquiry about a reported outage.",
+      "source": "llm",
+      "attempts": 1,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 6084
+    },
+    {
+      "id": "T-030",
+      "rationale": "Empty body.",
+      "source": "rule_empty",
+      "attempts": 0,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.30 < 0.6"
+      ],
+      "notes": [],
+      "errors": [],
+      "latency_ms": 0
+    }
+  ]
+}

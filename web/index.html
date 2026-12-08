@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Inbox — Review Queue</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6ea; --ink:#1d232b; --muted:#66707c;
+          --accent:#2f5fd0; --ok:#1f7a4d; --bad:#b3261e; --warn:#9a6200; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:16px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; }
+  header .status { color:var(--muted); font-size:12px; margin-left:auto; }
+  .filters button { border:1px solid var(--line); background:#fff; padding:4px 10px; border-radius:14px; cursor:pointer; font-size:12px; }
+  .filters button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { display:grid; grid-template-columns: 380px 1fr; height: calc(100vh - 49px); }
+  #list { overflow:auto; border-right:1px solid var(--line); background:var(--panel); }
+  .row { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; display:grid; gap:3px; }
+  .row:hover { background:#f2f5fb; }
+  .row.sel { background:#e8eefc; box-shadow: inset 3px 0 var(--accent); }
+  .row .top { display:flex; gap:6px; align-items:center; font-size:12px; color:var(--muted); }
+  .row .subj { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .sum { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pill { display:inline-block; padding:0 7px; border-radius:9px; font-size:11px; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  .p-urgent { background:#fde7e6; border-color:#f3b9b5; color:var(--bad); }
+  .p-high { background:#fff1dc; border-color:#f1d2a0; color:var(--warn); }
+  .p-medium { background:#eef2f7; }
+  .p-low { color:var(--muted); }
+  .esc { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .st-approved { color:var(--ok); border-color:#a8d8bf; }
+  .st-rejected { color:var(--bad); border-color:#f0b4af; }
+  #detail { overflow:auto; padding:18px 22px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 10px; }
+  .meta { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .msg { white-space:pre-wrap; word-break:break-word; }
+  .msg.empty { color:var(--muted); font-style:italic; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; }
+  label { font-size:12px; color:var(--muted); display:block; margin-bottom:3px; }
+  select, textarea, input { font:inherit; width:100%; border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:#fff; }
+  textarea { min-height:160px; resize:vertical; }
+  .bar { height:8px; background:#eceff3; border-radius:4px; overflow:hidden; margin-top:6px; }
+  .bar > i { display:block; height:100%; }
+  .alert { border-radius:6px; padding:8px 10px; margin-bottom:10px; font-size:13px; }
+  .alert.red { background:#fdeceb; color:var(--bad); }
+  .alert.grey { background:#f1f3f5; color:var(--muted); }
+  ul.small { margin:4px 0 0; padding-left:18px; font-size:12px; color:var(--muted); }
+  .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .btn { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:6px; cursor:pointer; font-weight:600; }
+  .btn.ok { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .btn.bad { color:var(--bad); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .hint { color:var(--muted); font-size:12px; margin-left:auto; }
+  .placeholder { color:var(--muted); padding:40px; text-align:center; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:3px; padding:0 4px; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Support Inbox · Review Queue</h1>
+  <div class="filters" id="filters"></div>
+  <div class="status" id="status">loading…</div>
+</header>
+<main>
+  <nav id="list" aria-label="Tickets"></nav>
+  <section id="detail"><div class="placeholder">Select a ticket.</div></section>
+</main>
+<script>
+const CATS = ["billing","bug","feature_request","account","security","other"];
+const PRIS = ["low","medium","high","urgent"];
+const PRANK = {urgent:0, high:1, medium:2, low:3};
+const FILTERS = {
+  "To review": i => i.review.status === "pending",
+  "Escalated": i => i.review.status === "pending" && i.triage && i.triage.escalate,
+  "Approved":  i => i.review.status === "approved",
+  "Rejected":  i => i.review.status === "rejected",
+  "All":       i => true,
+};
+let items = [], filter = "To review", selected = null, dirty = false;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n[k] = v; else n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;  // all ticket text goes through text nodes: it is untrusted input
+};
+const pill = (text, cls = "") => el("span", {class: "pill " + cls}, text);
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function sortKey(i) {
+  const t = i.triage;
+  if (!t) return [2, 9, 0];
+  return [t.escalate ? 0 : 1, PRANK[t.priority], t.confidence];
+}
+function cmp(a, b) { const x = sortKey(a), y = sortKey(b);
+  for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; }
+
+function renderFilters() {
+  const box = document.getElementById("filters"); box.replaceChildren();
+  for (const name of Object.keys(FILTERS)) {
+    const n = items.filter(FILTERS[name]).length;
+    box.append(el("button", {class: name === filter ? "on" : "", onclick: () => { filter = name; render(); }},
+                  `${name} (${n})`), " ");
+  }
+}
+
+function visible() { return items.filter(FILTERS[filter]).sort(cmp); }
+
+function renderList() {
+  const list = document.getElementById("list"); list.replaceChildren();
+  const rows = visible();
+  if (!rows.length) list.append(el("div", {class: "placeholder"}, "Nothing here."));
+  for (const i of rows) {
+    const t = i.triage, tk = i.ticket;
+    list.append(el("div", {class: "row" + (i.ticket.id === selected ? " sel" : ""), onclick: () => select(tk.id)},
+      el("div", {class: "top"}, tk.id,
+         t ? pill(t.priority, "p-" + t.priority) : pill("triaging…"),
+         t ? pill(t.category) : null,
+         t && t.escalate ? pill("escalate", "esc") : null,
+         i.review.status !== "pending" ? pill(i.review.status, "st-" + i.review.status) : null),
+      el("div", {class: "subj"}, tk.subject || "(no subject)"),
+      el("div", {class: "sum"}, t ? t.summary : (tk.body || "").slice(0, 90))));
+  }
+}
+
+function confColor(c) { return c >= 0.75 ? "var(--ok)" : c >= 0.6 ? "var(--warn)" : "var(--bad)"; }
+
+function renderDetail() {
+  const box = document.getElementById("detail");
+  const i = items.find(x => x.ticket.id === selected);
+  if (!i) { box.replaceChildren(el("div", {class: "placeholder"}, "Select a ticket.")); return; }
+  const tk = i.ticket, t = i.triage, rv = i.review;
+
+  const message = el("div", {class: "card"},
+    el("h2", {}, "Customer message"),
+    el("div", {class: "meta"}, `${tk.id} · ${tk.channel} · ${tk.from} · ${tk.received_at}`),
+    el("div", {style: "font-weight:600;margin-bottom:6px"}, tk.subject || "(no subject)"),
+    el("div", {class: "msg" + (tk.body ? "" : " empty")}, tk.body || "(empty message)"));
+
+  if (!t) { box.replaceChildren(message, el("div", {class: "card placeholder"}, "Triage in progress…")); return; }
+
+  const catSel = el("select", {id: "cat", onchange: () => { dirty = true; }}, CATS.map(c => el("option", c === (rv.final_category || t.category) ? {selected: ""} : {}, c)));
+  const priSel = el("select", {id: "pri", onchange: () => { dirty = true; }}, PRIS.map(p => el("option", p === (rv.final_priority || t.priority) ? {selected: ""} : {}, p)));
+  const reply = el("textarea", {id: "reply", oninput: () => { dirty = true; }});
+  reply.value = rv.final_reply ?? t.suggested_reply;
+  const note = el("input", {id: "note", placeholder: "Optional note (e.g. why rejected)"});
+  note.value = rv.note || "";
+
+  const warnings = [];
+  if (t.escalate) warnings.push(el("div", {class: "alert red"}, el("b", {}, "Escalated: "),
+                                   t.escalate_reasons.join(" · ")));
+  if (t.source === "fallback") warnings.push(el("div", {class: "alert red"},
+      "The model's output was unusable after retries. The category is a keyword guess and the reply is generic."));
+  if (rv.status !== "pending") warnings.push(el("div", {class: "alert grey"},
+      `${rv.status} at ${rv.reviewed_at}${rv.reply_edited ? " (reply edited)" : ""}`));
+
+  const triageCard = el("div", {class: "card"},
+    el("h2", {}, "AI triage (draft)"), ...warnings,
+    el("div", {class: "grid"},
+      el("div", {}, el("label", {for: "cat"}, "Category"), catSel),
+      el("div", {}, el("label", {for: "pri"}, "Priority"), priSel),
+      el("div", {}, el("label", {}, `Confidence ${t.confidence.toFixed(2)}`),
+         el("div", {class: "bar"}, el("i", {style: `width:${t.confidence * 100}%;background:${confColor(t.confidence)}`})))),
+    el("p", {}, el("b", {}, "Summary: "), t.summary),
+    t.rationale ? el("p", {class: "meta"}, "Model rationale: ", t.rationale) : null,
+    el("ul", {class: "small"},
+      el("li", {}, `source: ${t.source}, attempts: ${t.attempts}, ${t.latency_ms} ms`),
+      t.flags.length ? el("li", {}, "flags: " + t.flags.join(", ")) : null,
+      ...t.notes.map(n => el("li", {}, n)),
+      ...t.errors.map(e => el("li", {}, "error: " + e))));
+
+  const act = (action) => async () => {
+    try {
+      const body = {action, reply: reply.value, category: catSel.value, priority: priSel.value, note: note.value};
+      const updated = await api(`/api/tickets/${encodeURIComponent(tk.id)}/review`, {method: "POST", body: JSON.stringify(body)});
+      Object.assign(i, updated); dirty = false;
+      if (action !== "reset") selectNext(); render();
+    } catch (e) { alert(e.message); }
+  };
+  const retriage = async (ev) => {
+    if (rv.status !== "pending" && !confirm("Re-triaging discards the current review decision. Continue?")) return;
+    ev.target.disabled = true; ev.target.textContent = "Re-triaging…";
+    try { Object.assign(i, await api(`/api/tickets/${encodeURIComponent(tk.id)}/retriage`, {method: "POST"})); dirty = false; }
+    catch (e) { alert(e.message); }
+    render();
+  };
+
+  const replyCard = el("div", {class: "card"},
+    el("h2", {}, "Reply (edit before approving)"), reply,
+    el("div", {style: "margin-top:8px"}, note),
+    el("div", {class: "actions", style: "margin-top:10px"},
+      el("button", {class: "btn ok", onclick: act("approve")}, "Approve"),
+      el("button", {class: "btn bad", onclick: act("reject")}, "Reject"),
+      rv.status !== "pending" ? el("button", {class: "btn", onclick: act("reset")}, "Back to queue") : null,
+      el("button", {class: "btn", onclick: retriage}, "Re-run triage"),
+      el("span", {class: "hint"}, el("kbd", {}, "j"), "/", el("kbd", {}, "k"), " move · nothing is sent to customers")));
+
+  box.replaceChildren(message, triageCard, replyCard);
+}
+
+function render() { renderFilters(); renderList(); renderDetail(); }
+
+function select(id) {
+  if (dirty && id !== selected && !confirm("Discard your unsaved edits?")) return;
+  dirty = false; selected = id; render();
+}
+function selectNext() {
+  const rows = visible(), idx = rows.findIndex(r => r.ticket.id === selected);
+  const next = rows[idx + 1] || rows[idx - 1];
+  selected = next ? next.ticket.id : selected;
+}
+
+document.addEventListener("keydown", e => {
+  if (["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
+  const rows = visible(), idx = rows.findIndex(r => r.ticket.id === selected);
+  if (e.key === "j" && rows[idx + 1]) select(rows[idx + 1].ticket.id);
+  if (e.key === "k" && idx > 0) select(rows[idx - 1].ticket.id);
+});
+
+async function refresh() {
+  try {
+    const [list, st] = await Promise.all([api("/api/tickets"), api("/api/status")]);
+    const wasEmpty = items.length === 0;
+    const changed = JSON.stringify(list) !== JSON.stringify(items);
+    items = list;
+    document.getElementById("status").textContent =
+      `${st.model} · triaged ${st.triaged}/${st.total}` + (st.in_flight.length ? ` · working on ${st.in_flight.join(", ")}` : "");
+    if (wasEmpty && !selected) { const v = visible(); selected = v.length ? v[0].ticket.id : null; }
+    if (changed) { if (dirty) { renderFilters(); renderList(); } else render(); }
+    setTimeout(refresh, st.triaged < st.total || st.in_flight.length ? 1500 : 10000);
+  } catch (e) {
+    document.getElementById("status").textContent = "API unreachable: " + e.message;
+    setTimeout(refresh, 3000);
+  }
+}
+refresh();
+</script>
+</body>
+</html>
