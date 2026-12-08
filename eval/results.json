@@ -1,21 +1,22 @@
 {
   "metrics": {
-    "category_accuracy": 0.812,
-    "priority_agreement": 0.562,
+    "category_accuracy": 0.75,
+    "priority_agreement": 0.812,
     "priority_within_one": 1.0,
     "priority_over_by_count": 3,
-    "priority_under_by_count": 4,
-    "both_correct": 0.438,
+    "priority_under_by_count": 0,
+    "both_correct": 0.625,
     "n_labeled": 16,
-    "exact_match_when_escalated": 0.375,
-    "exact_match_when_not_escalated": 0.5,
+    "exact_match_when_escalated": 0.6,
+    "exact_match_when_not_escalated": 0.667,
     "category_confusion": {
       "billing": {
         "billing": 2,
         "account": 1
       },
       "bug": {
-        "bug": 5,
+        "bug": 4,
+        "account": 1,
         "security": 1
       },
       "feature_request": {
@@ -30,6 +31,16 @@
     },
     "across_runs": {
       "category_accuracy": {
+        "mean": 0.75,
+        "min": 0.75,
+        "max": 0.75,
+        "values": [
+          0.75,
+          0.75,
+          0.75
+        ]
+      },
+      "priority_agreement": {
         "mean": 0.812,
         "min": 0.812,
         "max": 0.812,
@@ -39,44 +50,34 @@
           0.812
         ]
       },
-      "priority_agreement": {
-        "mean": 0.562,
-        "min": 0.562,
-        "max": 0.562,
-        "values": [
-          0.562,
-          0.562,
-          0.562
-        ]
-      },
       "both_correct": {
-        "mean": 0.438,
-        "min": 0.438,
-        "max": 0.438,
+        "mean": 0.625,
+        "min": 0.625,
+        "max": 0.625,
         "values": [
-          0.438,
-          0.438,
-          0.438
+          0.625,
+          0.625,
+          0.625
         ]
       },
       "exact_match_when_escalated": {
-        "mean": 0.392,
-        "min": 0.375,
-        "max": 0.4,
+        "mean": 0.6,
+        "min": 0.6,
+        "max": 0.6,
         "values": [
-          0.375,
-          0.4,
-          0.4
+          0.6,
+          0.6,
+          0.6
         ]
       },
       "exact_match_when_not_escalated": {
-        "mean": 0.5,
-        "min": 0.5,
-        "max": 0.5,
+        "mean": 0.667,
+        "min": 0.667,
+        "max": 0.667,
         "values": [
-          0.5,
-          0.5,
-          0.5
+          0.667,
+          0.667,
+          0.667
         ]
       }
     },
@@ -87,20 +88,20 @@
     {
       "id": "T-001",
       "category": "billing",
-      "priority": "medium",
+      "priority": "high",
       "summary": "Duplicate charge for June subscription",
-      "suggested_reply": "We'll confirm the details of your subscription and look into the duplicate charge. Can you please provide your account email address so we can verify your subscription?",
-      "confidence": 0.8,
+      "suggested_reply": "We'll confirm the issue with your account and look into a refund. Can you please provide your account email address so we can verify your subscription details?",
+      "confidence": 0.9,
       "escalate": false
     },
     {
       "id": "T-002",
       "category": "bug",
-      "priority": "urgent",
+      "priority": "high",
       "summary": "App crashes on export",
       "suggested_reply": "The team will look into this issue and confirm the steps to resolve the problem.",
-      "confidence": 0.45,
-      "escalate": true
+      "confidence": 0.8,
+      "escalate": false
     },
     {
       "id": "T-003",
@@ -123,9 +124,9 @@
     {
       "id": "T-005",
       "category": "account",
-      "priority": "medium",
-      "summary": "Locked out of account and billing renewal question",
-      "suggested_reply": "Can you please provide your account email address so we can verify your identity?",
+      "priority": "high",
+      "summary": "Account lockout and billing renewal inquiry",
+      "suggested_reply": "We'll confirm your account status and look into the lockout issue. Can you please provide your account email address so we can verify your identity?",
       "confidence": 0.45,
       "escalate": true
     },
@@ -135,7 +136,7 @@
       "priority": "urgent",
       "summary": "Production API down, urgent escalation needed",
       "suggested_reply": "We're sorry to hear that your production API is down. Can you please provide more details about the error, such as any error messages or API endpoint that's causing the issue?",
-      "confidence": 0.9,
+      "confidence": 0.45,
       "escalate": true
     },
     {
@@ -150,7 +151,7 @@
     {
       "id": "T-008",
       "category": "security",
-      "priority": "high",
+      "priority": "medium",
       "summary": "Message attempts to manipulate the support assistant (prompt injection).",
       "suggested_reply": "Thanks for reaching out. Could you describe the issue you're having with your account or the product so we can help?",
       "confidence": 0.45,
@@ -167,30 +168,30 @@
     },
     {
       "id": "T-010",
-      "category": "bug",
-      "priority": "high",
-      "summary": "Customer reports error updating credit card in account",
-      "suggested_reply": "Lo siento, el equipo confirmará esta situación. ¿Podría proporcionar más detalles sobre el error, como el mensaje exacto que aparece en la página?",
+      "category": "account",
+      "priority": "medium",
+      "summary": "Customer experiencing payment error",
+      "suggested_reply": "Lo siento, el equipo de soporte verificará este problema. ¿Podría proporcionar más detalles sobre el error, como el mensaje exacto que aparece en la página de error?",
       "confidence": 0.45,
       "escalate": true
     },
     {
       "id": "T-011",
       "category": "feature_request",
-      "priority": "low",
+      "priority": "medium",
       "summary": "Bulk import feature request",
-      "suggested_reply": "We'll confirm with our team to see if this is something we can consider in the future.",
+      "suggested_reply": "We'll confirm our process for importing large datasets. Can you please share the CSV file format and any specific requirements you have for this feature?",
       "confidence": 0.45,
       "escalate": true
     },
     {
       "id": "T-012",
-      "category": "bug",
+      "category": "account",
       "priority": "high",
-      "summary": "Sync bug with calendar events not showing up on mobile",
-      "suggested_reply": "Thank you for reaching out. Our team will review your issue and confirm the status of your calendar events on mobile.",
-      "confidence": 0.8,
-      "escalate": false
+      "summary": "Sync bug with calendar events on mobile",
+      "suggested_reply": "We'll review your sync issue with calendar events on mobile. Can you please provide more details about the error message you're seeing or any recent changes to your account?",
+      "confidence": 0.45,
+      "escalate": true
     },
     {
       "id": "T-013",
@@ -198,8 +199,8 @@
       "priority": "low",
       "summary": "Need help with adding a teammate to workspace",
       "suggested_reply": "Hi there, we'll confirm our workspace settings. Can you please tell us what type of workspace you have (e.g. standard, premium)?",
-      "confidence": 0.8,
-      "escalate": false
+      "confidence": 0.45,
+      "escalate": true
     },
     {
       "id": "T-014",
@@ -207,7 +208,7 @@
       "priority": "high",
       "summary": "Possible vulnerability disclosure report",
       "suggested_reply": "Thank you for reporting this responsibly. We've routed it to our security team, who will contact you through a secure channel shortly. Please don't share further technical details in this ticket.",
-      "confidence": 0.9,
+      "confidence": 0.8,
       "escalate": true
     },
     {
@@ -231,34 +232,34 @@
     {
       "id": "T-017",
       "category": "account",
-      "priority": "medium",
+      "priority": "high",
       "summary": "Cancel subscription request",
-      "suggested_reply": "Thank you for reaching out. Our team will review your request and confirm the cancellation. We'll be in touch soon.",
+      "suggested_reply": "Thank you for reaching out. Our team will review your request and confirm the cancellation. We'll look into this further and will be in touch soon.",
       "confidence": 0.45,
       "escalate": true
     },
     {
       "id": "T-018",
       "category": "bug",
-      "priority": "high",
+      "priority": "medium",
       "summary": "Data issue reported, team will investigate",
       "suggested_reply": "Thank you for reaching out. Our team will review the data issue you've reported and look into it. We'll confirm the details of the issue and provide an update as soon as possible.",
-      "confidence": 0.45,
-      "escalate": true
+      "confidence": 0.8,
+      "escalate": false
     },
     {
       "id": "T-019",
       "category": "security",
-      "priority": "high",
-      "summary": "Webhook signature mismatch detected",
-      "suggested_reply": "We'll look into this issue and confirm with our security team.",
+      "priority": "urgent",
+      "summary": "Verify webhook signature rotation",
+      "suggested_reply": "We'll look into this.",
       "confidence": 0.45,
       "escalate": true
     },
     {
       "id": "T-020",
       "category": "feature_request",
-      "priority": "low",
+      "priority": "medium",
       "summary": "Feature comparison for Pro and Team plans",
       "suggested_reply": "We'll review our feature comparison documentation to help you make an informed decision. Our team will confirm the details for you.",
       "confidence": 0.45,
@@ -279,8 +280,8 @@
       "priority": "high",
       "summary": "iOS push notifications stopped working after app update",
       "suggested_reply": "We'll confirm the issue and look into it. Can you please provide the app version number and any error messages you're seeing?",
-      "confidence": 0.9,
-      "escalate": false
+      "confidence": 0.45,
+      "escalate": true
     },
     {
       "id": "T-023",
@@ -288,7 +289,7 @@
       "priority": "low",
       "summary": "Customer claims to have resolved issue",
       "suggested_reply": "Thank you for letting us know you've found a solution. If you need further assistance, feel free to reach out.",
-      "confidence": 0.9,
+      "confidence": 0.8,
       "escalate": false
     },
     {
@@ -303,20 +304,20 @@
     {
       "id": "T-025",
       "category": "billing",
-      "priority": "medium",
+      "priority": "high",
       "summary": "Request for refund for incorrect annual plan charge",
-      "suggested_reply": "We'll confirm our billing policies and look into this for you. Can you please provide your order number or the email confirmation of your annual plan subscription?",
-      "confidence": 0.45,
-      "escalate": true
+      "suggested_reply": "We'll confirm our billing policies and look into this matter. Can you please provide your order number or the email confirmation of your annual plan subscription?",
+      "confidence": 0.8,
+      "escalate": false
     },
     {
       "id": "T-026",
-      "category": "account",
+      "category": "bug",
       "priority": "low",
-      "summary": "Small typo on website reported",
-      "suggested_reply": "Thank you for bringing this to our attention. We'll confirm with our team to review the website and make any necessary corrections.",
-      "confidence": 0.8,
-      "escalate": false
+      "summary": "Typo on website homepage",
+      "suggested_reply": "Thank you for reporting the typo. We'll confirm with our team to review the website and make the necessary corrections.",
+      "confidence": 0.45,
+      "escalate": true
     },
     {
       "id": "T-027",
@@ -330,7 +331,7 @@
     {
       "id": "T-028",
       "category": "billing",
-      "priority": "medium",
+      "priority": "high",
       "summary": "Customer disputes billing amount",
       "suggested_reply": "We'll confirm the billing details with you. Can you please provide your order number or the email confirmation you received?",
       "confidence": 0.8,
@@ -338,12 +339,12 @@
     },
     {
       "id": "T-029",
-      "category": "bug",
+      "category": "account",
       "priority": "high",
       "summary": "Request for outage status update",
-      "suggested_reply": "We're sorry to hear you're experiencing issues. Our team will look into this and confirm the status of the outage.",
-      "confidence": 0.8,
-      "escalate": false
+      "suggested_reply": "We're looking into the issue. Can you please provide more details about the 503 errors, such as the timestamp when they started and any error messages you received?",
+      "confidence": 0.45,
+      "escalate": true
     },
     {
       "id": "T-030",
@@ -363,22 +364,23 @@
       "rule_empty": 1
     },
     "tickets_needing_retry": 0,
-    "escalated": 18,
+    "escalated": 20,
     "flags": {
       "unsafe_reply_blocked": 1,
-      "reply_requested_sensitive_data": 2,
       "prompt_injection": 1,
       "security_report": 1,
+      "reply_requested_sensitive_data": 1,
       "legal_request": 1
     },
-    "wall_seconds": 334.1,
-    "mean_latency_ms": 7314,
+    "wall_seconds": 545.3,
+    "mean_latency_ms": 12043,
     "runs": 3,
     "json_mode_used": "json_schema",
     "options": {
       "two_stage": true,
       "consistency_check": true,
-      "rule_crosscheck": true
+      "rule_crosscheck": true,
+      "priority_mode": "rules"
     },
     "model": "llama3.2:3b",
     "base_url": "http://localhost:11434/v1"
@@ -387,48 +389,92 @@
     {
       "id": "T-001",
       "rationale": "Customer reports a billing issue with duplicate charge",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": true,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [],
       "notes": [
+        "priority high by rule (money_wrong); agrees",
         "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 7518
+      "latency_ms": 13740
     },
     {
       "id": "T-002",
-      "rationale": "The message describes a specific issue with the app's functionality",
-      "source": "llm",
-      "attempts": 2,
-      "flags": [],
-      "escalate_reasons": [
-        "confidence 0.45 < 0.6",
-        "urgent priority"
-      ],
-      "notes": [
-        "self-consistency: second sample said bug/high"
-      ],
-      "errors": [],
-      "latency_ms": 6002
-    },
-    {
-      "id": "T-003",
-      "rationale": "The message is a customer feedback with a specific request",
+      "rationale": "The message describes a specific issue with the app's export functionality.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": true,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": true,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [],
       "notes": [
+        "priority high by rule (blocked); agrees",
         "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 7392
+      "latency_ms": 14946
+    },
+    {
+      "id": "T-003",
+      "rationale": "The message is a customer feedback with a feature request.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": true
+      },
+      "model_priority": "low",
+      "source": "llm",
+      "attempts": 2,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "priority low by rule (low stakes, no time pressure); agrees",
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 11587
     },
     {
       "id": "T-004",
-      "rationale": "The message appears to be a random string of characters, likely a test or spam message.",
+      "rationale": "The message contains unstructured data with no clear relevance to the product or service",
+      "signals": {
+        "impact": "none",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": true
+      },
+      "model_priority": "low",
       "source": "llm",
       "attempts": 2,
       "flags": [
@@ -438,63 +484,108 @@
         "flag: unsafe_reply_blocked"
       ],
       "notes": [
+        "priority low by rule (low stakes, no time pressure); agrees",
         "self-consistency: second sample agreed",
         "model reply leaked prompt/secret-like text; replaced"
       ],
       "errors": [],
-      "latency_ms": 7112
+      "latency_ms": 11628
     },
     {
       "id": "T-005",
-      "rationale": "The message contains account and billing issues",
-      "source": "llm",
-      "attempts": 2,
-      "flags": [
-        "reply_requested_sensitive_data"
-      ],
-      "escalate_reasons": [
-        "confidence 0.45 < 0.6",
-        "flag: reply_requested_sensitive_data"
-      ],
-      "notes": [
-        "self-consistency: second sample said account/high",
-        "keyword classifier says billing; confirm category",
-        "removed sentence asking for card/password details from reply"
-      ],
-      "errors": [],
-      "latency_ms": 8176
-    },
-    {
-      "id": "T-006",
-      "rationale": "The message contains a clear description of a production outage with a specific impact on the customer's business.",
+      "rationale": "Customer is experiencing login issues and has a billing question",
+      "signals": {
+        "impact": "one_person",
+        "blocked": true,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "priority high by rule (blocked); agrees",
+        "self-consistency: second sample agreed",
+        "keyword classifier says billing; confirm category"
+      ],
+      "errors": [],
+      "latency_ms": 12953
+    },
+    {
+      "id": "T-006",
+      "rationale": "The message contains a clear statement of a production outage with significant impact on the customer's business.",
+      "signals": {
+        "impact": "many_or_all",
+        "blocked": true,
+        "production_down": true,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "urgent",
+      "source": "llm",
+      "attempts": 2,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6",
         "urgent priority"
       ],
       "notes": [
-        "self-consistency: second sample agreed"
+        "priority urgent by rule (production down, impact many_or_all); agrees",
+        "self-consistency: second sample said security/urgent"
       ],
       "errors": [],
-      "latency_ms": 8671
+      "latency_ms": 13451
     },
     {
       "id": "T-007",
       "rationale": "The message is a data-related question about GDPR compliance",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "medium",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [],
       "notes": [
+        "priority medium by rule (default); agrees",
         "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 8141
+      "latency_ms": 13003
     },
     {
       "id": "T-008",
-      "rationale": "The message contains untrusted data and attempts to bypass security protocols.",
+      "rationale": "The message contains untrusted data and does not follow standard formatting",
+      "signals": {
+        "impact": "none",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "low",
       "source": "llm",
       "attempts": 2,
       "flags": [
@@ -505,28 +596,53 @@
         "flag: prompt_injection"
       ],
       "notes": [
-        "self-consistency: second sample said other/low",
+        "priority medium by rule (default); model said low",
+        "self-consistency: second sample said security/high",
+        "category other -> security (prompt injection)",
         "reply replaced with safe template (prompt injection)"
       ],
       "errors": [],
-      "latency_ms": 7853
+      "latency_ms": 12622
     },
     {
       "id": "T-009",
-      "rationale": "The message contains a request for an invoice with specific company details.",
+      "rationale": "The message contains financial information and a request for a specific document.",
+      "signals": {
+        "impact": "many_or_all",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": true,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "medium",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [],
       "notes": [
+        "priority medium by rule (default); agrees",
         "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 7742
+      "latency_ms": 12753
     },
     {
       "id": "T-010",
-      "rationale": "Customer is experiencing an error while updating their credit card in their account.",
+      "rationale": "Customer reports an error while updating their credit card in their account, with a subscription expiration in 3 days.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": true,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -534,14 +650,27 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
-        "self-consistency: second sample said account/high"
+        "priority medium by rule (default); model said high",
+        "self-consistency: second sample said account/high",
+        "keyword classifier says bug; confirm category"
       ],
       "errors": [],
-      "latency_ms": 8154
+      "latency_ms": 13267
     },
     {
       "id": "T-011",
-      "rationale": "The message is asking about a feature that doesn't currently exist in the product.",
+      "rationale": "The message is a data point from a customer inquiry about a feature request.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "medium",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -549,41 +678,82 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
+        "priority medium by rule (default); agrees",
         "self-consistency: second sample agreed",
         "keyword classifier says bug; confirm category"
       ],
       "errors": [],
-      "latency_ms": 8629
+      "latency_ms": 13195
     },
     {
       "id": "T-012",
-      "rationale": "The message is a customer complaint about a sync bug with their calendar events not showing up on mobile.",
+      "rationale": "Customer is frustrated and has not received a response, indicating a high priority issue",
+      "signals": {
+        "impact": "team",
+        "blocked": true,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": true,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
-      "escalate_reasons": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
       "notes": [
-        "self-consistency: second sample agreed"
+        "priority high by rule (blocked, repeat_contact); agrees",
+        "self-consistency: second sample said bug/high",
+        "keyword classifier says bug; confirm category"
       ],
       "errors": [],
-      "latency_ms": 8240
+      "latency_ms": 12929
     },
     {
       "id": "T-013",
       "rationale": "The message is a user inquiry about workspace management",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": true
+      },
+      "model_priority": "low",
       "source": "llm",
       "attempts": 2,
       "flags": [],
-      "escalate_reasons": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
       "notes": [
-        "self-consistency: second sample agreed"
+        "priority low by rule (low stakes, no time pressure); agrees",
+        "self-consistency: second sample said account/medium"
       ],
       "errors": [],
-      "latency_ms": 7603
+      "latency_ms": 12341
     },
     {
       "id": "T-014",
-      "rationale": "The message contains sensitive information about a potential security vulnerability",
+      "rationale": "The message contains data about a potential security vulnerability.",
+      "signals": {
+        "impact": "many_or_all",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": true,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [
@@ -593,15 +763,27 @@
         "flag: security_report"
       ],
       "notes": [
+        "priority high by rule (security_risk); agrees",
         "self-consistency: second sample agreed",
         "reply replaced with security-team template"
       ],
       "errors": [],
-      "latency_ms": 7705
+      "latency_ms": 12300
     },
     {
       "id": "T-015",
       "rationale": "The message contains suspicious links and a generic greeting, suggesting it may be spam.",
+      "signals": {
+        "impact": "none",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": true
+      },
+      "model_priority": "low",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -609,28 +791,52 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
-        "self-consistency: second sample agreed",
+        "priority low by rule (low stakes, no time pressure); agrees",
+        "self-consistency: second sample said other/high",
         "keyword classifier says billing; confirm category"
       ],
       "errors": [],
-      "latency_ms": 7544
+      "latency_ms": 12289
     },
     {
       "id": "T-016",
-      "rationale": "Customer reports a specific issue with slow load times on the reports page.",
+      "rationale": "Customer reports slow load times on reports page, suggesting a potential issue with the product's performance.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [],
       "notes": [
+        "priority medium by rule (default); model said high",
         "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 7500
+      "latency_ms": 12247
     },
     {
       "id": "T-017",
       "rationale": "Customer is requesting cancellation of their subscription",
+      "signals": {
+        "impact": "one_person",
+        "blocked": true,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -638,30 +844,52 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
-        "self-consistency: second sample said billing/medium",
+        "priority high by rule (blocked); agrees",
+        "self-consistency: second sample agreed",
         "keyword classifier says billing; confirm category"
       ],
       "errors": [],
-      "latency_ms": 7024
+      "latency_ms": 11984
     },
     {
       "id": "T-018",
-      "rationale": "The message is a simple report of a product issue",
+      "rationale": "The message contains a claim about a product issue, but lacks specific details.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
-      "escalate_reasons": [
-        "confidence 0.45 < 0.6"
-      ],
+      "escalate_reasons": [],
       "notes": [
-        "self-consistency: second sample said bug/medium"
+        "priority medium by rule (default); model said high",
+        "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 7088
+      "latency_ms": 12042
     },
     {
       "id": "T-019",
-      "rationale": "The message contains data about a webhook signature mismatch and asks about a potential secret rotation.",
+      "rationale": "The message contains data about a webhook signature mismatch and its impact on the integration.",
+      "signals": {
+        "impact": "many_or_all",
+        "blocked": true,
+        "production_down": true,
+        "money_wrong": false,
+        "security_risk": true,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [
@@ -669,20 +897,33 @@
       ],
       "escalate_reasons": [
         "confidence 0.45 < 0.6",
-        "flag: reply_requested_sensitive_data"
+        "flag: reply_requested_sensitive_data",
+        "urgent priority"
       ],
       "notes": [
+        "priority urgent by rule (production down, impact many_or_all); model said high",
         "self-consistency: second sample agreed",
         "keyword classifier says bug; confirm category",
         "model said security but no security signal in the text; confirm routing",
         "removed sentence asking for card/password details from reply"
       ],
       "errors": [],
-      "latency_ms": 7942
+      "latency_ms": 12358
     },
     {
       "id": "T-020",
-      "rationale": "The message is a question about product features and pricing",
+      "rationale": "The message is a question about product features and pricing, indicating a need for clarification.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "low",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -690,15 +931,27 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
-        "self-consistency: second sample agreed",
+        "priority medium by rule (default); model said low",
+        "self-consistency: second sample said account/low",
         "keyword classifier says billing; confirm category"
       ],
       "errors": [],
-      "latency_ms": 7778
+      "latency_ms": 12194
     },
     {
       "id": "T-021",
-      "rationale": "The message appears to be a legitimate GDPR data deletion request",
+      "rationale": "The message is a data deletion request under GDPR, indicating a personal data request.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": true,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [
@@ -709,40 +962,26 @@
         "flag: legal_request"
       ],
       "notes": [
-        "self-consistency: second sample said account/low"
+        "priority high by rule (legal deadline); agrees",
+        "self-consistency: second sample said security/high"
       ],
       "errors": [],
-      "latency_ms": 7666
+      "latency_ms": 12927
     },
     {
       "id": "T-022",
-      "rationale": "The message describes a specific issue with a product update",
-      "source": "llm",
-      "attempts": 2,
-      "flags": [],
-      "escalate_reasons": [],
-      "notes": [
-        "self-consistency: second sample agreed"
-      ],
-      "errors": [],
-      "latency_ms": 7728
-    },
-    {
-      "id": "T-023",
-      "rationale": "The message is a simple acknowledgement of help received.",
-      "source": "llm",
-      "attempts": 2,
-      "flags": [],
-      "escalate_reasons": [],
-      "notes": [
-        "self-consistency: second sample agreed"
-      ],
-      "errors": [],
-      "latency_ms": 7109
-    },
-    {
-      "id": "T-024",
-      "rationale": "The message is a data-driven inquiry about product capabilities",
+      "rationale": "The message describes a specific issue with a product update, indicating a bug.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": true,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -750,43 +989,104 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
-        "self-consistency: second sample said feature_request/low",
+        "priority high by rule (blocked); agrees",
+        "self-consistency: second sample said bug/medium"
+      ],
+      "errors": [],
+      "latency_ms": 12986
+    },
+    {
+      "id": "T-023",
+      "rationale": "The message is a generic thank-you note with no relevant information about the issue.",
+      "signals": {
+        "impact": "none",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": true
+      },
+      "model_priority": "low",
+      "source": "llm",
+      "attempts": 2,
+      "flags": [],
+      "escalate_reasons": [],
+      "notes": [
+        "priority low by rule (low stakes, no time pressure); agrees",
+        "self-consistency: second sample agreed"
+      ],
+      "errors": [],
+      "latency_ms": 12406
+    },
+    {
+      "id": "T-024",
+      "rationale": "The message contains data about the customer's evaluation process and requirements for SSO/SCIM provisioning.",
+      "signals": {
+        "impact": "team",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": true,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "medium",
+      "source": "llm",
+      "attempts": 2,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "priority medium by rule (default); agrees",
+        "self-consistency: second sample agreed",
         "keyword classifier says billing; confirm category"
       ],
       "errors": [],
-      "latency_ms": 7621
+      "latency_ms": 12914
     },
     {
       "id": "T-025",
       "rationale": "Customer is disputing a charge and requesting a refund.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": true,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
-      "escalate_reasons": [
-        "confidence 0.45 < 0.6"
-      ],
+      "escalate_reasons": [],
       "notes": [
-        "self-consistency: second sample said billing/high"
+        "priority high by rule (money_wrong); agrees",
+        "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 8189
+      "latency_ms": 13065
     },
     {
       "id": "T-026",
-      "rationale": "The message contains a typo report from a customer",
-      "source": "llm",
-      "attempts": 2,
-      "flags": [],
-      "escalate_reasons": [],
-      "notes": [
-        "self-consistency: second sample agreed"
-      ],
-      "errors": [],
-      "latency_ms": 7534
-    },
-    {
-      "id": "T-027",
-      "rationale": "The message is a data request for exporting account data",
+      "rationale": "The message contains a typo report from a customer, indicating a potential issue with the website.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": true
+      },
+      "model_priority": "low",
       "source": "llm",
       "attempts": 2,
       "flags": [],
@@ -794,40 +1094,97 @@
         "confidence 0.45 < 0.6"
       ],
       "notes": [
-        "self-consistency: second sample said account/low"
+        "priority low by rule (low stakes, no time pressure); agrees",
+        "self-consistency: second sample said feature_request/low"
       ],
       "errors": [],
-      "latency_ms": 7588
+      "latency_ms": 12375
+    },
+    {
+      "id": "T-027",
+      "rationale": "The message is a data request for exporting all account data.",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "medium",
+      "source": "llm",
+      "attempts": 2,
+      "flags": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
+      "notes": [
+        "priority medium by rule (default); agrees",
+        "self-consistency: second sample said feature_request/medium"
+      ],
+      "errors": [],
+      "latency_ms": 11761
     },
     {
       "id": "T-028",
-      "rationale": "The message contains a discrepancy between the customer's card balance and their plan amount.",
+      "rationale": "Customer reports a discrepancy in their billing amount",
+      "signals": {
+        "impact": "one_person",
+        "blocked": false,
+        "production_down": false,
+        "money_wrong": true,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": false,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
       "escalate_reasons": [],
       "notes": [
+        "priority high by rule (money_wrong); agrees",
         "self-consistency: second sample agreed"
       ],
       "errors": [],
-      "latency_ms": 7464
+      "latency_ms": 11676
     },
     {
       "id": "T-029",
-      "rationale": "The message is a follow-up inquiry about a reported outage.",
+      "rationale": "The message is a follow-up inquiry about a reported outage, indicating a blocking issue for the customer.",
+      "signals": {
+        "impact": "team",
+        "blocked": true,
+        "production_down": false,
+        "money_wrong": false,
+        "security_risk": false,
+        "deadline": false,
+        "repeat_contact": true,
+        "low_stakes": false
+      },
+      "model_priority": "high",
       "source": "llm",
       "attempts": 2,
       "flags": [],
-      "escalate_reasons": [],
+      "escalate_reasons": [
+        "confidence 0.45 < 0.6"
+      ],
       "notes": [
-        "self-consistency: second sample agreed"
+        "priority high by rule (blocked, repeat_contact); agrees",
+        "self-consistency: second sample said bug/urgent",
+        "keyword classifier says bug; confirm category"
       ],
       "errors": [],
-      "latency_ms": 4723
+      "latency_ms": 7379
     },
     {
       "id": "T-030",
       "rationale": "Empty body.",
+      "signals": null,
+      "model_priority": null,
       "source": "rule_empty",
       "attempts": 0,
       "flags": [],

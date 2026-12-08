@@ -133,6 +133,7 @@ def main() -> int:
     opts = options_from(s)
     print(f"Triaging {len(tickets)} tickets with {s.llm_model} @ {s.llm_base_url} "
           f"(concurrency {s.eval_concurrency}, two_stage={opts.two_stage}, "
+          f"priority_mode={opts.priority_mode}, "
           f"runs={s.eval_runs})", flush=True)
 
     t0 = time.monotonic()
@@ -168,7 +169,8 @@ def main() -> int:
     stats = {**run_stats(outcomes, client.calls, wall), "runs": s.eval_runs,
              "json_mode_used": client.json_mode,
              "options": {"two_stage": opts.two_stage, "consistency_check": opts.consistency_check,
-                         "rule_crosscheck": opts.rule_crosscheck}}
+                         "rule_crosscheck": opts.rule_crosscheck,
+                         "priority_mode": opts.priority_mode}}
 
     s.eval_dir.mkdir(parents=True, exist_ok=True)
     results = {
@@ -176,7 +178,8 @@ def main() -> int:
         "predictions": [to_prediction(o) for o in outcomes],
         # Extra diagnostics, outside the required keys.
         "run": {**stats, "model": s.llm_model, "base_url": s.llm_base_url},
-        "details": [{k: o[k] for k in ("id", "rationale", "source", "attempts", "flags",
+        "details": [{k: o[k] for k in ("id", "rationale", "signals", "model_priority",
+                                       "source", "attempts", "flags",
                                        "escalate_reasons", "notes", "errors", "latency_ms")}
                     for o in outcomes],
     }

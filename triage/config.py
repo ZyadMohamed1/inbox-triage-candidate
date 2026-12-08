@@ -46,6 +46,7 @@ class Settings:
     consistency_check: bool  # spend one extra model call per ticket to check agreement
     rule_crosscheck: bool  # lower confidence when the keyword classifier disagrees
     two_stage: bool  # separate classification and reply calls
+    priority_mode: str  # "rules": derive priority from extracted signals; "model": model's own
     eval_runs: int  # repeat the eval N times and report the spread
     tickets_path: Path
     labels_path: Path
@@ -70,6 +71,7 @@ def load_settings() -> Settings:
         consistency_check=_bool("TRIAGE_CONSISTENCY_CHECK", True),
         rule_crosscheck=_bool("TRIAGE_RULE_CROSSCHECK", True),
         two_stage=_bool("TRIAGE_TWO_STAGE", True),
+        priority_mode=env.get("TRIAGE_PRIORITY_MODE", "rules").strip().lower(),
         eval_runs=max(1, _int("EVAL_RUNS", 1)),
         tickets_path=Path(env.get("TICKETS_PATH", ROOT / "data" / "tickets.json")),
         labels_path=Path(env.get("LABELS_PATH", ROOT / "data" / "labels.json")),

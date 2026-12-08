@@ -12,7 +12,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from triage import guardrails, language
+from triage import guardrails, language, priority
 from triage.config import load_settings
 from triage.evaluate import score
 from triage.llm import LLMError, OpenAICompatClient
@@ -218,6 +218,57 @@ class TestPipeline(unittest.TestCase):
         o = triage_ticket(t, FakeClient({**GOOD, "suggested_reply":
             "Hola, gracias por escribirnos. Revisaremos el problema con su pago pronto."}))
         self.assertNotIn("reply_language_mismatch", o["flags"])
+
+    def test_rules_priority_overrides_model_and_records_it(self):
+        sig = {"impact": "one_person", "blocked": False, "production_down": False,
+               "money_wrong": True, "security_risk": False, "deadline": False,
+               "repeat_contact": False, "low_stakes": False}
+        cls = {"rationale": "r", "signals": sig, "category": "billing",
+               "priority": "medium", "confidence": 0.8}
+        rep = {"summary": "s", "suggested_reply": "We'll look into it."}
+        c = FakeClient(cls, rep)
+        o = triage_ticket(TICKET, c, two_stage=True, priority_mode="rules")
+        self.assertEqual((o["priority"], o["model_priority"]), ("high", "medium"))
+        self.assertTrue(any("by rule (money_wrong)" in n for n in o["notes"]))
+        # the classify call asked for signals in its schema
+        self.assertIn("SIGNALS", c.seen[0][0]["content"])
+
+    def test_rules_mode_without_signals_keeps_model_priority(self):
+        cls = {"rationale": "r", "category": "billing", "priority": "medium", "confidence": 0.8}
+        o = triage_ticket(TICKET, FakeClient(cls, {"summary": "s", "suggested_reply": "ok"}),
+                          two_stage=True, priority_mode="rules")
+        self.assertEqual(o["priority"], "medium")
+        self.assertTrue(any("signals unusable" in n for n in o["notes"]))
+
+
+class TestPriorityRules(unittest.TestCase):
+    BASE = {"impact": "one_person", "blocked": False, "production_down": False,
+            "money_wrong": False, "security_risk": False, "deadline": False,
+            "repeat_contact": False, "low_stakes": False}
+
+    def p(self, flags=(), **kw):
+        return priority.derive({**self.BASE, **kw}, list(flags))[0]
+
+    def test_rubric(self):
+        self.assertEqual(self.p(production_down=True, impact="many_or_all"), "urgent")
+        self.assertEqual(self.p(production_down=True, impact="team"), "urgent")
+        self.assertEqual(self.p(production_down=True), "high")  # one person
+        self.assertEqual(self.p(blocked=True), "high")
+        self.assertEqual(self.p(money_wrong=True), "high")
+        self.assertEqual(self.p(repeat_contact=True), "high")
+        self.assertEqual(self.p(deadline=True), "medium")
+        self.assertEqual(self.p(["legal_request"], deadline=True), "high")
+        self.assertEqual(self.p(low_stakes=True, impact="none"), "low")
+        self.assertEqual(self.p(low_stakes=True, deadline=True), "medium")
+        self.assertEqual(self.p(), "medium")
+        # a real problem outranks a "low stakes" mislabel
+        self.assertEqual(self.p(low_stakes=True, blocked=True), "high")
+
+    def test_parse_signals_is_tolerant_but_not_fatal(self):
+        from triage.schema import parse_signals
+        self.assertEqual(parse_signals({**self.BASE, "blocked": "yes"})["blocked"], True)
+        self.assertIsNone(parse_signals({**self.BASE, "impact": "galaxy"}))
+        self.assertIsNone(parse_signals("nope"))
 
 
 class TestLanguage(unittest.TestCase):

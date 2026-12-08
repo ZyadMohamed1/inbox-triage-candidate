@@ -144,6 +144,33 @@ def _text(value: object, name: str, limit: int, v: Validated) -> str | None:
 
 
 CLASSIFY_FIELDS = ("category", "priority", "confidence")
+
+# Observable facts the classifier extracts so priority can be derived by rule
+# (see priority.py). Booleans plus one scope enum.
+IMPACTS = ("none", "one_person", "team", "many_or_all")
+SIGNAL_FLAGS = ("blocked", "production_down", "money_wrong", "security_risk",
+                "deadline", "repeat_contact", "low_stakes")
+
+
+def parse_signals(value: object) -> dict | None:
+    """Tolerant parse of the signals object; None if unusable (never fatal)."""
+    if not isinstance(value, dict):
+        return None
+    v = {re.sub(r"[\s-]+", "_", str(k).strip().lower()): x for k, x in value.items()}
+    out = {}
+    impact = _norm_token(v.get("impact", "")).replace(" ", "_")
+    if impact not in IMPACTS:
+        return None
+    out["impact"] = impact
+    for k in SIGNAL_FLAGS:
+        x = v.get(k)
+        if isinstance(x, bool):
+            out[k] = x
+        elif isinstance(x, str) and x.strip().lower() in ("true", "false", "yes", "no"):
+            out[k] = x.strip().lower() in ("true", "yes")
+        else:
+            return None
+    return out
 REPLY_FIELDS = ("summary", "suggested_reply")
 ALL_FIELDS = CLASSIFY_FIELDS + REPLY_FIELDS
 
@@ -169,12 +196,14 @@ def validate(raw: str, fields: tuple = ALL_FIELDS) -> Validated:
         out[f] = _PARSERS[f](obj.get(f), v)
     rationale = obj.get("rationale")
     out["rationale"] = " ".join(str(rationale).split())[:300] if rationale else ""
+    out["signals"] = parse_signals(obj.get("signals"))
     if not v.errors:
         v.data = out
     return v
 
 
-def json_schema(fields: tuple = ALL_FIELDS, rationale: bool = True) -> dict:
+def json_schema(fields: tuple = ALL_FIELDS, rationale: bool = True,
+                signals: bool = False) -> dict:
     """JSON Schema for constrained decoding (response_format=json_schema).
 
     Servers that honour it make out-of-enum values impossible; validate() still
@@ -187,7 +216,15 @@ def json_schema(fields: tuple = ALL_FIELDS, rationale: bool = True) -> dict:
         "summary": {"type": "string"},
         "suggested_reply": {"type": "string"},
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "signals": {
+            "type": "object",
+            "properties": {"impact": {"type": "string", "enum": list(IMPACTS)},
+                           **{k: {"type": "boolean"} for k in SIGNAL_FLAGS}},
+            "required": ["impact", *SIGNAL_FLAGS],
+            "additionalProperties": False,
+        },
     }
-    keys = (("rationale",) if rationale else ()) + tuple(fields)
+    keys = ((("rationale",) if rationale else ()) + (("signals",) if signals else ())
+            + tuple(fields))
     return {"type": "object", "properties": {k: props[k] for k in keys},
             "required": list(keys), "additionalProperties": False}

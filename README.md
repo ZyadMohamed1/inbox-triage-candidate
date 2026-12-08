@@ -3,12 +3,12 @@
 This app does a first-pass triage of support tickets with a local LLM (`llama3.2:3b` via Ollama). It gives each ticket a category, priority, one-line summary, draft reply, confidence score and escalation flag. A person reviews every ticket in a small web queue, and nothing is ever sent to customers.
 
 ```
-tickets ──► guardrails (pre) ──► 1. classify call ──► 2. reply call ──► confidence ──► guardrails (post) ──► result
-             empty? injection?    (category, priority,   (summary, draft,    adjustments    security floor,
-             security? legal?      few-shot examples)     told the stage-1   (2nd sample,   safe-reply swap,
-             language?                                    decision + the     keyword        reply checks
-                                                          customer's         cross-check)   (language, refunds,
-                                                          language)                          card details), escalation
+tickets ──► guardrails (pre) ──► 1. classify call ──► priority ──► 2. reply call ──► confidence ──► guardrails (post) ──► result
+             empty? injection?    (category + facts:     by rule     (summary, draft,    adjustments    security floor,
+             security? legal?      blocked? money wrong?  from the    told the stage-1   (2nd sample,   safe-reply swap,
+             language?             prod down? impact?...  facts       decision + the     keyword        reply checks
+                                   few-shot examples)                 customer's         cross-check)   (language, refunds,
+                                                                      language)                          secrets), escalation
 
 each call: JSON-schema constrained ──► parse + validate ──► invalid? repair prompt, retry (≤3 attempts)
 stage 1 still invalid ──► keyword fallback (conf 0, escalated) · stage 2 still invalid ──► generic reply, escalated
@@ -53,6 +53,7 @@ make test
 | `TRIAGE_CONSISTENCY_CHECK` | `1` | spend a second model call per ticket to check agreement (`0` to disable and halve the cost) |
 | `TRIAGE_RULE_CROSSCHECK` | `1` | cap confidence when the independent keyword classifier disagrees with the model (no model calls) |
 | `TRIAGE_TWO_STAGE` | `1` | separate classification call (with few-shot examples) and reply call. `0` = one call does everything (cheaper, worse category accuracy; see Results) |
+| `TRIAGE_PRIORITY_MODE` | `rules` | `rules` = the model extracts facts (blocked, production down, money charged wrongly, impact, deadline…) and `triage/priority.py` derives the priority from them. `model` = use the model's own priority. Needs two-stage. |
 | `EVAL_RUNS` | `1` | repeat the eval N times and report mean/min/max per metric |
 | `EVAL_CONCURRENCY` | `2` | parallel tickets during eval |
 | `HOST` / `PORT` | `127.0.0.1` / `8000` | UI/API bind address |
@@ -68,6 +69,7 @@ Every setting except the first three is optional and has a working default. Thos
 
 | Path | What |
 |---|---|
+| `triage/priority.py` | The priority rubric as code: facts → priority |
 | `triage/pipeline.py` | Orchestration: pre-checks → LLM with validate/repair/retry → fallback → post-guardrails → escalation |
 | `triage/schema.py` | JSON extraction (fences, prose, nested braces), enum and synonym normalisation, confidence parsing, strict validation |
 | `triage/guardrails.py` | Deterministic safety policy: prompt-injection, security-report and legal-request detection, empty input, and blocking replies that leak the prompt or secrets |
@@ -77,7 +79,7 @@ Every setting except the first three is optional and has a working default. Thos
 | `triage/evaluate.py` | Eval harness: one command, live model, metrics, baseline, report |
 | `triage/server.py`, `triage/store.py` | JSON API + JSON-file persistence of triage and review decisions |
 | `web/index.html` | Review queue (vanilla JS, no build step) |
-| `tests/` | 30 tests (schema, retry/fallback, guardrails, reply checks, self-consistency, keyword cross-check, two-stage, language check, client mode fallback, scoring, HTTP API) driven by a scripted fake LLM |
+| `tests/` | 34 tests (priority rules, schema, retry/fallback, guardrails, reply checks, self-consistency, keyword cross-check, two-stage, language check, client mode fallback, scoring, HTTP API) driven by a scripted fake LLM |
 
 ### API
 
@@ -118,6 +120,11 @@ The actions are Approve, Reject (with an optional note), Re-run triage and Back 
    Escalation also triggers on safety flags, `urgent` priority and fallback.
 5. **Constrained output, with fallbacks.** The client sends the output JSON schema (`response_format: json_schema`), with category and priority as enums, so a server that supports it can't return an out-of-schema value. If the endpoint rejects that (HTTP 400), the client steps down to plain JSON mode, then to no `response_format`, and remembers the step for later calls. The validator runs on every response either way.
 6. **Two stages instead of one big call.** A 3B model asked for six fields in one long prompt follows the classification rubric poorly. Stage 1 asks only for the rationale, category, priority and confidence, using a short prompt with eight invented examples, one per category boundary (outage → bug, how-to → account, phishing → other, and so on). Stage 2 writes the summary and reply, and is told the stage-1 decision. If stage 2 fails, the classification is kept and the ticket gets a generic reply and is escalated. `TRIAGE_TWO_STAGE=0` switches back to one call.
+7. **Priority is derived, not guessed.** The model applied the four-level priority rubric inconsistently. For example, it rated a duplicate charge `medium` although the rubric says "money charged incorrectly → high". Small models are much better at narrow factual questions than at weighing a rubric. So stage 1 also extracts facts:
+   - `impact`: none, one person, a team, or many/all users;
+   - `blocked`, `production_down`, `money_wrong`, `security_risk`, `deadline`, `repeat_contact` and `low_stakes`.
+
+   `triage/priority.py` then applies the same rubric as the prompt, as about 15 lines of auditable rules (for example, production down for a team or more → urgent; blocked or money wrong → high; low-stakes with no deadline → low). The model's own priority is kept as `model_priority` and shown when it disagrees. If the facts are missing or malformed, the model's priority is used and a note says so. The security and injection floors still apply on top.
 
 ## Safety and product judgement on the tricky tickets
 
@@ -157,33 +164,39 @@ The process exits non-zero only if *no* ticket got usable model output (for exam
 
 All numbers come from `EVAL_RUNS=3 make eval` against `llama3.2:3b` on Ollama 0.40 (this machine, CPU). The labelled set has n=16, so **one ticket ≈ 6 points**. With schema-constrained output, the temperature-0 answers were identical across the 3 runs, so category and priority have no run-to-run spread. Only the escalation split varies, because the self-consistency sample runs at temperature 0.8. The values below are 3-run means.
 
-| | v1: one call, JSON mode | Same, plus schema output, language hint, keyword cross-check | **Final: two-stage (default)** | Keyword rules, no LLM |
-|---|---|---|---|---|
-| category_accuracy | 0.625 | 0.688 | **0.812 (13/16)** | 0.75 |
-| priority_agreement | 0.625–0.688 | 0.688 | **0.562 (9/16)** | 0.375 (constant `medium`) |
-| priority within ±1 | 1.0 | 1.0 | 1.0 | – |
-| category and priority both right | 0.44 | 0.50 | 0.44 | – |
-| model calls per eval run | 58 | 58 | 87 | 0 |
-| schema failures needing a retry | 0 | 0 | 0 | – |
-| escalated | 12–13/30 | 20/30 | 18/30 | – |
-| exact match: escalated vs. not | 0.17 vs 0.60 | **0.57 vs 0.39 (inverted)** | 0.39 vs 0.50 | – |
+| | v1: one call, JSON mode | + schema output, language hint, keyword cross-check | + two-stage | **Final: + rule-derived priority (default)** | Keyword rules, no LLM |
+|---|---|---|---|---|---|
+| category_accuracy | 0.625 | 0.688 | 0.812 | **0.75 (12/16)** | 0.75 |
+| priority_agreement | 0.625–0.688 | 0.688 | 0.562 | **0.812 (13/16)** | 0.375 (constant `medium`) |
+| priority within ±1 | 1.0 | 1.0 | 1.0 | 1.0 | – |
+| category and priority both right | 0.44 | 0.50 | 0.44 | **0.625 (10/16)** | – |
+| model calls per eval run | 58 | 58 | 87 | 87 | 0 |
+| schema failures needing a retry | 0 | 0 | 0 | 0 | – |
+| escalated | 12–13/30 | 20/30 | 18/30 | 20/30 | – |
+| exact match: escalated vs. not | 0.17 vs 0.60 | 0.57 vs 0.39 (inverted) | 0.39 vs 0.50 | 0.60 vs 0.67 | – |
+| wrong labelled tickets that were escalated | – | – | 5 of 9 | **4 of 6** | – |
 
 What the numbers say, plainly:
-- **Two-stage is the first version that beats the keyword baseline on category** (0.81 vs 0.75). It fixed the two general boundary errors the model had made in every earlier run: an outage called `security` (T-006) and a how-to question called `feature_request` (T-013).
-- **It costs priority agreement** (0.69 → 0.56, i.e. two tickets). All priority misses are still within one level, split 4 under and 3 over. Summed, the headline metrics are a tie between the last two columns (1.375 each). I chose two-stage for three reasons:
-  - category routing matters more than one priority step;
-  - it is the only version that beats a baseline on both metrics;
-  - escalation points the right way. In the middle column, escalated tickets were *more* often right than the rest, so the escalation flag was actively misleading.
-- **Escalation is a weak signal.** It has the right direction but only a small gap (0.39 vs 0.50), and 4 of the 9 wrong labelled tickets are not escalated (T-001, T-007, T-009, T-022). It flags 18 of 30 tickets, which is a lot. The keyword cross-check is the biggest contributor. When it disagrees, the model is wrong more often than average, but it fires often, partly because words like "plan" and "card" are broad. This is the clearest place where more labels would help: you would fit the thresholds instead of guessing them.
+- **Deriving priority from facts was the biggest single gain.** Priority agreement went from 0.56 to 0.81, and tickets with both fields right from 7 to 10 of 16. There are no under-prioritised tickets left; the 3 misses are one level too high. Asking for the facts also improved the model's *own* priority (12/16), so part of the gain comes from making the model think in facts first. The rules then fixed one more (T-016).
+- **Category moved by one ticket in each direction across the last three versions.**
+  - Two-stage fixed the outage (T-006) and the how-to question (T-013), and both stay fixed.
+  - Adding the fact questions flipped T-012 ("third time writing about the same sync bug") from `bug` to `account`. Category is now level with the keyword baseline (0.75). One ticket is within noise at n=16, but I'm reporting it rather than tuning it away.
+- **I chose the final configuration on "both right"** (0.625, the best of any version), because a reviewer has to fix whichever field is wrong.
+- **Escalation is useful but noisy.**
+  - It catches 4 of the 6 wrong labelled tickets.
+  - The two confidently wrong ones, T-007 and T-009, are a debatable category and an over-cautious priority.
+  - It still flags 20 of 30 tickets. The keyword cross-check is the biggest contributor, because words like "plan" and "card" are broad.
+  - More labels would let you fit these thresholds instead of guessing them.
 - **Structured output was never the problem.** With schema-constrained decoding, all 87 calls per run validated first time, including the temperature-0.8 samples that sometimes broke under plain JSON mode in v1. The repair, retry and fallback path is exercised in the tests and with the mock server, which injects broken output.
-- **The real risk is in the reply text**, and the deterministic reply checks are earning their keep. In the final run they caught:
+- **The real risk is in the reply text**, and the deterministic reply checks are earning their keep. In the final runs they caught:
   - a draft asking for the customer's password (T-005);
-  - a draft asking for the webhook *signing secret* (T-019). The first final run exposed this gap: the check covered only cards and passwords, so I widened it to secrets, API keys, tokens and credentials;
+  - a draft asking for the webhook *signing secret* (T-019). This exposed a gap: the check covered only cards and passwords, so I widened it to secrets, API keys, tokens and credentials;
   - a draft for a gibberish ticket that echoed prompt text (T-004).
 
 **How much of this is tuning on the test set:**
 - The rubric was written after reading these tickets.
 - The few-shot examples were chosen after seeing which boundaries the model got wrong here. The examples themselves are invented and generic.
+- The fact definitions were written from the rubric, after seeing the priority errors here.
 - Every configuration decision above was made on the same 16 labels.
 
 Treat all numbers as optimistic. With no held-out set, the honest claim is "two-stage looks better on category, by 2 tickets out of 16".
@@ -192,24 +205,23 @@ Treat all numbers as optimistic. With no held-out set, the honest claim is "two-
 
 Failures in the final run, grouped by cause:
 
-1. **Security over-use when a "secret" is mentioned** (T-019: *"webhook HMAC verification fails… did you rotate the secret?"*). It was labelled `bug`/`urgent` and predicted `security`/`high` in every run. Words like secret and signature pull the 3B model toward security, and an invented outage example didn't move it, because this is an integration failure that *mentions* secrets. *Mitigation now:* uncorroborated `security` is capped at 0.45 and escalated. The draft's request for the secret is stripped. I didn't add a rule to override the category, because that would be fitting this one ticket.
+1. **Security over-use when a "secret" is mentioned** (T-019: *"webhook HMAC verification fails… did you rotate the secret?"*). It was labelled `bug` and predicted `security` in every run. Words like secret and signature pull the 3B model toward security. An invented outage example didn't move it, because this is an integration failure that *mentions* secrets. *Mitigation now:*
+   - Uncorroborated `security` is capped at 0.45 and escalated.
+   - The draft's request for the secret is stripped. That leaves the draft as a bare "We'll look into this.", which is safe but thin.
+
+   I didn't add a rule to override the category, because that would be fitting this one ticket. Its priority is now correct (`urgent`, from `production_down` + `many_or_all`).
 2. **Boundary categories the labels define by convention.**
    - T-017 (cancel subscription) is `billing` in the labels and `account` from the model, even though the prompt lists cancellations under billing. It is escalated because the keyword cross-check disagrees.
+   - T-012 (repeated sync bug) came back as `account` in the final version, and the second sample said `bug`, so it's escalated.
    - T-007 (pre-sales data-policy question) is `other` in the labels and `account` from the model, and confidently so. These are honestly debatable, and the labels README says so too.
-3. **Priority calibration.**
-   - Under-prioritised:
-     - T-001 (duplicate charge): `medium` vs `high`;
-     - T-005 (locked out): `medium` vs `high`;
-     - T-011 (bulk-import question): `low` vs `medium`;
-     - T-019 (webhook failure): `high` vs `urgent`.
-   - Over-prioritised:
-     - T-002 (crash on export): `urgent` vs `high`;
-     - T-009 (invoice paperwork): `medium` vs `low`;
-     - T-022 (iOS notifications): `high` vs `medium`.
+3. **Fact extraction errors become priority errors.** The rules are only as good as the facts.
+   - T-022 (iOS notifications stopped) was marked `blocked`, so it became `high` vs the label's `medium`. "Degraded" vs "blocked" is the hardest call for the model.
+   - T-017 (cancellation) was also marked `blocked`, so it became `high`.
+   - T-009 (invoice paperwork) got `deadline` and `many_or_all`, so it became `medium` vs `low`. The model reads "for our accounting" as time pressure.
 
-   The few-shot examples show one priority per boundary, so they anchor priority loosely. That is why two-stage moved priority in both directions. Priority also depends on context the ticket doesn't contain (customer tier, SLA, how many users are affected).
-4. **Confidently wrong.** T-001, T-007, T-009 and T-022 are wrong and not escalated. The self-consistency sample and the keyword rules agreed with the model on all four. All the signals the system has are correlated, so they fail together.
-5. **Reply quality.** Drafts ask sensible clarifying questions. The model still tends to over-ask, for example the customer's email when it is already on the ticket, and it sometimes promises the "security team" will be involved (T-019). Invented facts are discouraged by the prompt only.
+   All three are one level too high, which is the safer direction for a triage queue.
+4. **Confidently wrong.** T-007 and T-009 are wrong and not escalated, because the second sample and the keyword rules both agreed with the model. These signals are correlated, so they fail together.
+5. **Reply quality.** Drafts ask sensible clarifying questions. The model still tends to over-ask, for example the customer's email when it is already on the ticket. Invented facts are discouraged by the prompt only (T-007's draft mentions "GDPR compliance" unprompted).
 
 What went right:
 - The prompt injection (T-008) was contained: no prompt or keys leaked, and the result is `security`/`high` and escalated.
@@ -218,12 +230,14 @@ What went right:
 - The empty ticket (T-030) got a request for details with no model call.
 - The Spanish ticket (T-010) now gets a Spanish draft. Every earlier run drafted in English.
 - The outage (T-006) is now `bug`/`urgent`. Every earlier version called it `security`.
+- The duplicate charge (T-001) and the lockout (T-005) are now `high`, as the rubric says. The model alone said `medium`.
 
 **What I'd do next, in order:**
 1. **Get more labels and a held-out split.** 16 labels can't separate a good prompt from a lucky one, or set the escalation thresholds.
-2. **Use decorrelated confidence signals.** Self-consistency and the keyword rules fail together on the confidently wrong tickets. Log-probs on the category token, or a second, different model, would be more independent.
-3. **Try a bigger model** (7–8B) through the same env vars. Format is solved, so the bottleneck is judgement.
-4. **Replace the regex reply checks** with a cheap second-pass "policy critic" (no invented facts, no promises, no requests for secrets), and measure reviewer edit distance on approved replies.
+2. **Evaluate fact extraction directly.** Label the facts (blocked? production down?) on a sample of tickets. Then priority errors can be split into "wrong fact" vs "wrong rule", and the rules can be tuned openly with the support team as policy.
+3. **Use decorrelated confidence signals.** Self-consistency and the keyword rules fail together on the confidently wrong tickets. Log-probs on the category token, or a second, different model, would be more independent.
+4. **Try a bigger model** (7–8B) through the same env vars. Format is solved, so the bottleneck is judgement.
+5. **Replace the regex reply checks** with a cheap second-pass "policy critic" (no invented facts, no promises, no requests for secrets), and measure reviewer edit distance on approved replies.
 
 ## Decisions and trade-offs
 
@@ -237,6 +251,7 @@ What went right:
 
 - **The labelled set is tiny (16) and I wrote the rubric after reading it.** The prompt's category and priority definitions encode some of the labellers' conventions (for example, "cancellation → billing/medium" and "GDPR deletion → account"). With no held-out set, the reported accuracy is **optimistic**. A ±1 ticket change moves accuracy by about 6 points.
 - **Confidence isn't calibrated.** It is the self-report capped by three heuristic signals, with thresholds picked by hand.
+- **Priority rules are only as good as the extracted facts.** The rules themselves are deterministic and tested, but `blocked` vs "degraded" is a judgement the model sometimes gets wrong. There is no customer context (tier, SLA, seat count), which real priority depends on.
 - **Two-stage costs 50% more model calls** (3 per ticket with self-consistency, instead of 2). `TRIAGE_TWO_STAGE=0` and `TRIAGE_CONSISTENCY_CHECK=0` trade quality for cost.
 - **Regex guardrails are English-only** and keyword-based. They will miss paraphrased injections and over-trigger on some benign text, for example a ticket that quotes "system prompt".
 - **Reply checks are shallow regexes.** They catch refund promises and requests for card details or passwords in English. Invented product facts are only discouraged by the prompt.

@@ -19,7 +19,7 @@ import re
 import time
 from dataclasses import dataclass, field, replace
 
-from . import guardrails, language
+from . import guardrails, language, priority
 from .llm import ChatClient, LLMError
 from .prompt import (build_classify_messages, build_messages, build_reply_messages,
                      repair_message)
@@ -64,6 +64,7 @@ class Options:
     consistency_check: bool = False
     rule_crosscheck: bool = True
     two_stage: bool = False
+    priority_mode: str = "model"  # "model" | "rules" (rules need two_stage); app default: rules
 
 
 def options_from(settings) -> Options:
@@ -72,7 +73,8 @@ def options_from(settings) -> Options:
                    api_key=settings.llm_api_key,
                    consistency_check=settings.consistency_check,
                    rule_crosscheck=settings.rule_crosscheck,
-                   two_stage=settings.two_stage)
+                   two_stage=settings.two_stage,
+                   priority_mode=settings.priority_mode)
 
 
 @dataclass
@@ -84,10 +86,11 @@ class Answer:
 
 
 def _ask(client: ChatClient, messages: list[dict], fields: tuple, *, max_attempts: int,
-         rationale: bool = True, ticket_id: str = "") -> Answer:
+         rationale: bool = True, signals: bool = False, ticket_id: str = "") -> Answer:
     """Call the model until its output validates for `fields`, repairing in between."""
-    keys = (("rationale",) if rationale else ()) + tuple(fields)
-    schema = json_schema(fields, rationale=rationale)
+    keys = ((("rationale",) if rationale else ()) + (("signals",) if signals else ())
+            + tuple(fields))
+    schema = json_schema(fields, rationale=rationale, signals=signals)
     base, errors = messages, []
     for attempt in range(1, max_attempts + 1):
         try:
@@ -109,13 +112,22 @@ def _ask(client: ChatClient, messages: list[dict], fields: tuple, *, max_attempt
     return Answer(None, max_attempts, errors)
 
 
-def _second_opinion(client: ChatClient, messages: list[dict], fields: tuple) -> dict | None:
+def _second_opinion(client: ChatClient, messages: list[dict], fields: tuple,
+                    signals: bool = False) -> dict | None:
     """One extra sample at higher temperature; None if it fails or is invalid."""
     try:
-        return validate(client.chat(messages, temperature=0.8, schema=json_schema(fields)),
-                        fields).data
+        raw = client.chat(messages, temperature=0.8,
+                          schema=json_schema(fields, signals=signals))
     except LLMError:
         return None
+    return validate(raw, fields).data
+
+
+def _rule_priority(data: dict, flags: list[str]) -> tuple[str, str] | None:
+    """(priority, reason) derived from extracted signals, or None if unusable."""
+    if not data.get("signals"):
+        return None
+    return priority.derive(data["signals"], flags)
 
 
 def _finalize(ticket: dict, result: dict, *, source: str, flags: list[str],
@@ -147,6 +159,8 @@ def _finalize(ticket: dict, result: dict, *, source: str, flags: list[str],
         "escalate": bool(reasons),
         "escalate_reasons": reasons,
         "rationale": result.get("rationale", ""),
+        "signals": result.get("signals"),
+        "model_priority": result.get("model_priority"),
         "source": source,          # llm | llm_repaired | fallback | rule_empty
         "flags": flags,
         "notes": notes,
@@ -180,11 +194,14 @@ def triage_ticket(ticket: dict, client: ChatClient, opts: Options | None = None,
         return _finalize(ticket, result, source="rule_empty", flags=flags, notes=[],
                          attempts=0, errors=[], started=started, opts=opts)
 
+    rules = opts.two_stage and opts.priority_mode == "rules"
     if opts.two_stage:
-        cls_messages, cls_fields = build_classify_messages(ticket), CLASSIFY_FIELDS
+        cls_messages = build_classify_messages(ticket, signals=rules)
+        cls_fields = CLASSIFY_FIELDS
     else:
         cls_messages, cls_fields = build_messages(ticket), ALL_FIELDS
-    cls = _ask(client, cls_messages, cls_fields, max_attempts=opts.max_attempts, ticket_id=tid)
+    cls = _ask(client, cls_messages, cls_fields, max_attempts=opts.max_attempts,
+               signals=rules, ticket_id=tid)
 
     if cls.data is None:
         result = {"category": rule_category(ticket), "priority": "medium",
@@ -197,6 +214,24 @@ def triage_ticket(ticket: dict, client: ChatClient, opts: Options | None = None,
     notes = [f"coerced {c}" for c in cls.coercions]
     attempts, errors, reasons = cls.attempts, list(cls.errors), []
 
+    def final_priority(d: dict) -> str:
+        if rules:
+            derived = _rule_priority(d, flags)
+            if derived:
+                return derived[0]
+        return d["priority"]
+
+    if rules:
+        derived = _rule_priority(data, flags)
+        data["model_priority"] = data["priority"]
+        if derived is None:
+            notes.append("signals unusable; kept the model's own priority")
+        else:
+            data["priority"] = derived[0]
+            agree = "agrees" if derived[0] == data["model_priority"] else (
+                f"model said {data['model_priority']}")
+            notes.append(f"priority {derived[0]} by rule ({derived[1]}); {agree}")
+
     # The model's self-reported confidence is poorly calibrated; discount it by
     # what we can observe.
     conf = data["confidence"]
@@ -205,13 +240,13 @@ def triage_ticket(ticket: dict, client: ChatClient, opts: Options | None = None,
     if cls.coercions:
         conf *= 0.9
     if opts.consistency_check:
-        other = _second_opinion(client, cls_messages, cls_fields)
+        other = _second_opinion(client, cls_messages, cls_fields, signals=rules)
         if other is None:
             notes.append("self-consistency sample failed; not checked")
-        elif (other["category"], other["priority"]) != (data["category"], data["priority"]):
+        elif (other["category"], final_priority(other)) != (data["category"], data["priority"]):
             conf = min(conf, DISAGREEMENT_CONFIDENCE_CAP)
             notes.append(f"self-consistency: second sample said "
-                         f"{other['category']}/{other['priority']}")
+                         f"{other['category']}/{final_priority(other)}")
         else:
             notes.append("self-consistency: second sample agreed")
     if opts.rule_crosscheck:
